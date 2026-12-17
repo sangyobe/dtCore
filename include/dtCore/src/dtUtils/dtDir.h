@@ -36,14 +36,11 @@ std::string GetConfigDir();
 // returns the directory where model files are stored
 std::string GetModelDir();
 // (**deprecated**) returns path to a model XML file given path relative to model dir
-std::string GetModelPath(std::string path);
+std::string GetModelPath(const std::string path);
 // return file extension for the given file
 std::string GetFileExtension(const std::string &filePath);
 // returns the current user's home directory
 std::string GetUserHomeDir();
-
-
-
 
 } // namespace Utils
 } // namespace dt

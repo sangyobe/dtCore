@@ -11,21 +11,21 @@
  *
  */
 
-#include <string>
-#include <memory>
-#include <thread>
-#include <unordered_map>
-#include <mutex>
+#include "dtRpcServerSession.h"
 #include <atomic>
-#include <grpcpp/grpcpp.h>
 #include <grpcpp/ext/proto_server_reflection_plugin.h>
+#include <grpcpp/grpcpp.h>
 #include <grpcpp/health_check_service_interface.h>
+#include <grpcpp/impl/service_type.h>
 #include <grpcpp/security/server_credentials.h>
 #include <grpcpp/server.h>
 #include <grpcpp/server_builder.h>
 #include <grpcpp/server_context.h>
-#include <grpcpp/impl/service_type.h>
-#include "dtRpcServerSession.h"
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <unordered_map>
 
 namespace dt
 {
@@ -164,24 +164,30 @@ public:
     {
         auto service = _services.find(service_name);
         if (service != _services.end())
+        {
             return service->second.get();
+        }
         else
+        {
             return nullptr;
+        }
     }
 
     //! Run grpc message-dispatcher
     void Run()
     {
         if (_running.load())
+        {
             return;
+        }
 
         _running.store(true);
 
-        // rpc event "read done / write done / close(already connected)" call-back by the call completion queue 
+        // rpc event "read done / write done / close(already connected)" call-back by the call completion queue
         // rpc event "new connection / close(waiting for connect)" call-back by the notification completion queue
 #if defined(_WIN32) || defined(__CYGWIN__)
         _rpc_event_thread = std::thread([this]
-                                  {
+                                        {
             void *tag;
             bool ok;
             while (_cq->Next(&tag, &ok))
@@ -213,7 +219,7 @@ public:
                     if (tag)
                     {
                         Session *session = static_cast<CallContext *>(tag)->session;
-                        
+
                         if (!session->OnCompletionEvent(ok, tag))
                         {
                             session->TryCancelCallAndShutdown();
@@ -240,7 +246,7 @@ public:
         }
 
         _server->Shutdown(); // TODO: 위 세션 셧다운 전에 해야하는 거 아닌가?
-        _cq->Shutdown(); // Always *after* the associated server's Shutdown()!
+        _cq->Shutdown();     // Always *after* the associated server's Shutdown()!
         // drain the queue
         void *ignored_tag = nullptr;
         bool ignored_ok = false;
@@ -265,10 +271,10 @@ public:
     bool IsRun() { return _running.load(); }
 
     //! Set server serving(health) status
-    void SetServingStatus(const std::string& service_name, bool serving)
+    void SetServingStatus(const std::string &service_name, bool serving)
     {
-        grpc::HealthCheckServiceInterface* health_service = _server->GetHealthCheckService();
-        if (health_service != nullptr) 
+        grpc::HealthCheckServiceInterface *health_service = _server->GetHealthCheckService();
+        if (health_service != nullptr)
         {
             health_service->SetServingStatus(service_name, serving);
         }
@@ -284,7 +290,9 @@ public:
     {
         ::grpc::Service *service = GetService(service_name);
         if (!service)
+        {
             return nullptr;
+        }
 
         std::shared_ptr<SessionType> session = std::make_shared<SessionType>(this, service, _cq.get(), _cq.get(), udata);
         std::lock_guard<std::mutex> lock(_session_list_mtx);
@@ -312,9 +320,13 @@ public:
     {
         auto session = _sessions.find(session_id);
         if (session != _sessions.end())
+        {
             return session->second;
+        }
         else
+        {
             return std::shared_ptr<Session>();
+        }
     }
 
     /*!
@@ -334,7 +346,7 @@ public:
      * This function is for broadcasting a message to all sessions which are sub-classes of 'SessionType'.
      * @param[in] message A message to publish.
      */
-    template<typename SessionType, typename MessageType>
+    template <typename SessionType, typename MessageType>
     void Publish(const MessageType &message)
     {
         std::lock_guard<std::mutex> lock(_session_list_mtx);
@@ -342,7 +354,9 @@ public:
         {
             std::shared_ptr<SessionType> session = std::dynamic_pointer_cast<SessionType>(it.second);
             if (session) // TODO: make it sure that session is a subclass instance of TopicPublisher!
+            {
                 session->Publish(message);
+            }
         }
     }
 

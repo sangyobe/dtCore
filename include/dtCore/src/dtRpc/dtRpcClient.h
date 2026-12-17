@@ -12,9 +12,9 @@
  */
 
 #include "dtRpcClientSession.h"
+#include <atomic>
 #include <dtCore/dtLog>
 #include <functional>
-#include <atomic>
 #include <grpcpp/grpcpp.h>
 #include <grpcpp/security/server_credentials.h>
 
@@ -106,7 +106,9 @@ public:
     void Run()
     {
         if (_running.load(std::memory_order_acquire))
+        {
             return;
+        }
 
         _running.store(true, std::memory_order_release);
 
@@ -117,7 +119,8 @@ public:
             ConnContext *conn_ctx = new ConnContext(_channel->GetState(false));                 // _channel->GetState(false)); // GRPC_CHANNEL_IDLE);
             auto deadline = std::chrono::system_clock::now() + std::chrono::milliseconds(1000); // std::chrono::system_clock::time_point::max()
             _channel->NotifyOnStateChange(conn_ctx->conn_state, deadline, _cq_reconn.get(), (void *)(conn_ctx));
-            LOG(debug) << _name << ": " << "NotifyOnStateChange req: conn_ctx[" << conn_ctx << "], channel state: " << conn_ctx->conn_state;
+            LOG(debug) << _name << ": "
+                       << "NotifyOnStateChange req: conn_ctx[" << conn_ctx << "], channel state: " << conn_ctx->conn_state;
         }
 
         // start channel(connection) monitoring thread
@@ -139,7 +142,8 @@ public:
                 }
                 else
                 {
-                    if (tag) delete static_cast<ConnContext *>(tag);
+                    if (tag){ delete static_cast<ConnContext *>(tag);
+}
 
                     if (_running.load(std::memory_order_acquire))
                     {
@@ -169,21 +173,25 @@ public:
                     if (ok && tag)
                     {
                         ConnContext *conn_ctx = static_cast<ConnContext *>(tag);
-                        LOG(debug) << client->_name << ": " << "on conn_ctx[" << tag << "] Channel state: " << conn_ctx->conn_state;
+                        LOG(debug) << client->_name << ": "
+                                   << "on conn_ctx[" << tag << "] Channel state: " << conn_ctx->conn_state;
                         client->OnConnectionEvent(*conn_ctx);
                         delete conn_ctx;
                     }
                     else
                     {
-                        if (tag) delete static_cast<ConnContext *>(tag);
+                        if (tag)
+                        {
+                            delete static_cast<ConnContext *>(tag);
+                        }
 
                         if (client->_running.load(std::memory_order_acquire))
                         {
                             ConnContext *conn_ctx = new ConnContext(client->_channel->GetState(false));
                             auto deadline = std::chrono::system_clock::now() + std::chrono::milliseconds(1000);
                             client->_channel->NotifyOnStateChange(conn_ctx->conn_state, deadline, client->_cq_reconn.get(), (void *)(conn_ctx));
-                            LOG(trace) << client->_name << ": " << "NotifyOnStateChange req: conn_ctx[" << conn_ctx << "], channel state: " << client->_channel->GetState(false);
-
+                            LOG(trace) << client->_name << ": "
+                                       << "NotifyOnStateChange req: conn_ctx[" << conn_ctx << "], channel state: " << client->_channel->GetState(false);
                         }
                         else
                         {
@@ -315,9 +323,11 @@ public:
         // bool ok = false;
         while (_cq_reconn->Next(&ignoredTag, &ok))
         {
-            if (ignoredTag) delete static_cast<ConnContext *>(ignoredTag);
+            if (ignoredTag)
+            {
+                delete static_cast<ConnContext *>(ignoredTag);
+            }
         }
-
     }
 
     /*!
@@ -333,9 +343,13 @@ public:
     CONN_STATE GetConnectionState()
     {
         if (!_channel)
+        {
             return CONN_UNKNOWN;
+        }
         else
+        {
             return (CONN_STATE)_channel->GetState(false);
+        }
     }
 
     /*!
@@ -345,7 +359,9 @@ public:
     bool IsConnected()
     {
         if (!_channel)
+        {
             return false;
+        }
 
         grpc_connectivity_state state = _channel->GetState(false);
         return (state == grpc_connectivity_state::GRPC_CHANNEL_READY);
@@ -357,7 +373,9 @@ public:
     void Reconnect()
     {
         if (!_channel)
+        {
             return;
+        }
 
         (void)_channel->GetState(true);
     }
@@ -365,14 +383,20 @@ public:
     void OnConnectionEvent(ConnContext &conn_ctx_from)
     {
         ConnContext *conn_ctx = new ConnContext(_channel->GetState(false));
-        LOG(debug) << _name << ": " << "Channel state changed: " << conn_ctx_from.conn_state << " -> " << conn_ctx->conn_state;
+        LOG(debug) << _name << ": "
+                   << "Channel state changed: " << conn_ctx_from.conn_state << " -> " << conn_ctx->conn_state;
         auto deadline = std::chrono::system_clock::now() + std::chrono::milliseconds(1000);
         _channel->NotifyOnStateChange(conn_ctx->conn_state, deadline, _cq_reconn.get(), (void *)(conn_ctx));
-        LOG(trace) << _name << ": " << "NotifyOnStateChange req: conn_ctx[" << conn_ctx << "], channel state: " << conn_ctx->conn_state;
+        LOG(trace) << _name << ": "
+                   << "NotifyOnStateChange req: conn_ctx[" << conn_ctx << "], channel state: " << conn_ctx->conn_state;
         if (_conn_handler)
+        {
             _conn_handler((CONN_STATE)(conn_ctx->conn_state));
+        }
         if (_auto_reconnect && (conn_ctx->conn_state == GRPC_CHANNEL_IDLE || conn_ctx->conn_state == GRPC_CHANNEL_TRANSIENT_FAILURE))
+        {
             Reconnect();
+        }
     }
 
     /*!
@@ -410,9 +434,13 @@ public:
     {
         auto session = _sessions.find(session_id);
         if (session != _sessions.end())
+        {
             return session->second;
+        }
         else
+        {
             return std::shared_ptr<Session>();
+        }
     }
 
 private:

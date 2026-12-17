@@ -7,19 +7,19 @@
 #ifndef __DT_DAQ_DATASINKPBMCAP_H__
 #define __DT_DAQ_DATASINKPBMCAP_H__
 
+#include <dtCore/dtLog>
 #include <dtCore/src/dtDAQ/dtDataSinkPB.hpp>
 #include <dtCore/src/dtUtils/dtFileHelper.h>
-#include <dtCore/dtLog>
 
+#include <atomic>
+#include <chrono>
+#include <fstream>
 #include <google/protobuf/descriptor.h>
 #include <google/protobuf/descriptor.pb.h>
-#include <string>
-#include <queue>
-#include <unordered_set>
 #include <iostream>
-#include <fstream>
-#include <chrono>
-#include <atomic>
+#include <queue>
+#include <string>
+#include <unordered_set>
 
 #define MCAP_COMPRESSION_NO_LZ4
 #define MCAP_COMPRESSION_NO_ZSTD
@@ -35,20 +35,22 @@ namespace DAQ
  * @brief Implements the IWritable interface used by McapWriter by wrapping a
  * FILE* pointer created by fopen().
  */
-class MCAP_PUBLIC FileWriterCustom final : public mcap::IWritable {
+class MCAP_PUBLIC FileWriterCustom final : public mcap::IWritable
+{
 public:
     ~FileWriterCustom() override
     {
         end();
     }
 
-    int open(std::string filename, bool truncate)
+    int open(const std::string &filename, bool truncate)
     {
         if (truncate)
         {
             fd_ = ::open(filename.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-            if (fd_ < 0) {
-                LOG(err) << "[MCAP] Failed to open file \"" << filename << "\" for writing: " << strerror(errno);
+            if (fd_ < 0)
+            {
+                LOG(err) << "[MCAP] Failed to open file \"" << filename << "\" for writing: " << (const char *)strerror(errno);
                 return (-1);
             }
             size_ = 0;
@@ -61,13 +63,15 @@ public:
             // The result is a concatenated MCAP, which is valid per the MCAP spec
             // CAUTION: Foxglove library supports concatenated MCAP. but, if another library will be used, then must be needed to check support or not
             fd_ = ::open(filename.c_str(), O_WRONLY | O_CREAT, 0644);
-            if (fd_ < 0) {
-                LOG(err) << "[MCAP] Failed to open file \"" << filename << "\" for writing: " << strerror(errno);
+            if (fd_ < 0)
+            {
+                LOG(err) << "[MCAP] Failed to open file \"" << filename << "\" for writing: " << (const char *)strerror(errno);
                 return (-1);
             }
             off_t end = ::lseek(fd_, 0, SEEK_END);
-            if (end < 0) {
-                LOG(err) << "[MCAP] Failed to seek to end of file \"" << filename << "\": " << strerror(errno);
+            if (end < 0)
+            {
+                LOG(err) << "[MCAP] Failed to seek to end of file \"" << filename << "\": " << (const char *)strerror(errno);
                 ::close(fd_);
                 fd_ = -1;
                 return (-1);
@@ -78,21 +82,21 @@ public:
         return 0;
     }
 
-    void handleWrite(const std::byte* data, uint64_t size) override
+    void handleWrite(const std::byte *data, uint64_t size) override
     {
         assert(fd_ >= 0);
         size_t remaining = size;
-        const std::byte* ptr = data;
-        while (remaining > 0) 
+        const std::byte *ptr = data;
+        while (remaining > 0)
         {
             ssize_t written = ::write(fd_, ptr, remaining);
-            if (written < 0) 
+            if (written < 0)
             {
-                if (errno == EINTR) 
+                if (errno == EINTR)
                 {
                     continue;
                 }
-                LOG(err) << "[MCAP] write() failed: " << strerror(errno);
+                LOG(err) << "[MCAP] write() failed: " << (const char *)strerror(errno);
                 break;
             }
             ptr += written;
@@ -103,7 +107,7 @@ public:
 
     void end() override
     {
-        if (fd_ >= 0) 
+        if (fd_ >= 0)
         {
             ::fsync(fd_);
             ::close(fd_);
@@ -128,18 +132,22 @@ class DataSinkPBMcap : public DataSinkPB<T>
 {
 public:
     DataSinkPBMcap(
-        const std::string &topic_name, 
-        const std::string &file_basename = "", 
-        bool annot_datetime = true, 
-        bool truncate = true, 
-        bool mcap_no_chunking = false, 
+        const std::string &topic_name,
+        const std::string &file_basename = "",
+        bool annot_datetime = true,
+        bool truncate = true,
+        bool mcap_no_chunking = false,
         std::size_t mcap_chunk_size = 1024 * 768)
         : _topic_name(topic_name)
     {
         if (annot_datetime)
+        {
             _file_name = dt::Utils::annotate_filename_datetime(file_basename);
+        }
         else
+        {
             _file_name = file_basename;
+        }
 
         std::string dirname;
         std::tie(dirname, std::ignore) = dt::Utils::split_by_directory(_file_name);
@@ -164,7 +172,7 @@ public:
         // add schema
         mcap::Schema schema(
             T::descriptor()->full_name(),
-            "protobuf", 
+            "protobuf",
             BuildFileDescriptorSet(T::descriptor()).SerializeAsString());
         _writer.addSchema(schema);
 
@@ -181,23 +189,26 @@ public:
 
     void Close()
     {
-        if (!_is_open.load()) 
+        if (!_is_open.load())
+        {
             return;
+        }
         _is_open.store(false);
         _writer.close();
         LOG(info) << "Closed MCAP file: " << _file_name;
     }
 
-    void Publish(T& msg) override
+    void Publish(T &msg) override
     {
-        if (!_is_open.load()) 
+        if (!_is_open.load())
         {
             LOG(err) << "[MCAP] Publish error: file is not opened!!!";
             return;
         }
 
         mcap::Timestamp publishTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                                        std::chrono::system_clock::now().time_since_epoch()).count();
+                                          std::chrono::system_clock::now().time_since_epoch())
+                                          .count();
 
         std::string serialized = msg.SerializeAsString();
         mcap::Message mcap_msg;
@@ -205,17 +216,18 @@ public:
         mcap_msg.sequence = _msg_count++;
         mcap_msg.publishTime = publishTime;
         mcap_msg.logTime = publishTime;
-        mcap_msg.data = reinterpret_cast<const std::byte*>(serialized.data());
+        mcap_msg.data = reinterpret_cast<const std::byte *>(serialized.data());
         mcap_msg.dataSize = serialized.size();
         const auto res = _writer.write(mcap_msg);
-        if (!res.ok()) {
+        if (!res.ok())
+        {
             HandleWriteError();
         }
     }
 
     void Write(const mcap::Message &msg)
     {
-        if (!_is_open.load()) 
+        if (!_is_open.load())
         {
             LOG(err) << "[MCAP] Write error: file is not opened!!!";
             return;
@@ -228,28 +240,28 @@ public:
         }
     }
 
-    bool IsOpen() const 
+    bool IsOpen() const
     {
-        return _is_open.load(); 
+        return _is_open.load();
     }
 
 protected:
-    google::protobuf::FileDescriptorSet BuildFileDescriptorSet(const google::protobuf::Descriptor* toplevelDescriptor) 
+    google::protobuf::FileDescriptorSet BuildFileDescriptorSet(const google::protobuf::Descriptor *toplevelDescriptor)
     {
         google::protobuf::FileDescriptorSet fdSet;
-        std::queue<const google::protobuf::FileDescriptor*> toAdd;
+        std::queue<const google::protobuf::FileDescriptor *> toAdd;
         toAdd.push(toplevelDescriptor->file());
         std::unordered_set<std::string> seenDependencies;
         seenDependencies.insert(toplevelDescriptor->file()->name());
-        while (!toAdd.empty()) 
+        while (!toAdd.empty())
         {
-            const google::protobuf::FileDescriptor* next = toAdd.front();
+            const google::protobuf::FileDescriptor *next = toAdd.front();
             toAdd.pop();
             next->CopyTo(fdSet.add_file());
-            for (int i = 0; i < next->dependency_count(); ++i) 
+            for (int i = 0; i < next->dependency_count(); ++i)
             {
-                const auto& dep = next->dependency(i);
-                if (seenDependencies.find(dep->name()) == seenDependencies.end()) 
+                const auto &dep = next->dependency(i);
+                if (seenDependencies.find(dep->name()) == seenDependencies.end())
                 {
                     seenDependencies.insert(dep->name());
                     toAdd.push(dep);
@@ -273,8 +285,8 @@ protected:
     std::string _file_name;
     FileWriterCustom _file_writer;
     mcap::McapWriter _writer;
-    mcap::ChannelId _channel_id{0};
     std::atomic<uint32_t> _msg_count{0};
+    mcap::ChannelId _channel_id{0};
     std::atomic<bool> _is_open{false};
 };
 

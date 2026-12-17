@@ -11,10 +11,10 @@
  *
  */
 
+#include <memory>
 #include <string>
 #include <vector>
-#include <memory>
-//#include <cassert>
+// #include <cassert>
 #include "yaml-cpp/yaml.h"
 #include <fstream>
 
@@ -28,9 +28,8 @@ class Conf
 public:
     // constructors
     Conf() = delete;
-    Conf(const Conf &rhs)
+    Conf(const Conf &rhs) : _rootNode(rhs._rootNode)
     {
-        _rootNode = rhs._rootNode;
     }
     Conf(const std::string &yaml_file)
     {
@@ -39,7 +38,9 @@ public:
     Conf(const std::vector<std::string> &yaml_file)
     {
         for (auto it = yaml_file.begin(); it != yaml_file.end(); ++it)
+        {
             Append(*it, true);
+        }
     }
     Conf(const std::istream &yaml_str)
     {
@@ -48,7 +49,9 @@ public:
     Conf(const std::vector<std::shared_ptr<std::istream>> &yaml_str)
     {
         for (auto it = yaml_str.begin(); it != yaml_str.end(); ++it)
+        {
             Append(**it, true);
+        }
     }
     Conf(const YAML::Node &node)
     {
@@ -65,7 +68,9 @@ public:
             return true;
         }
         else
+        {
             return false;
+        }
     }
 
     // load from memory
@@ -79,11 +84,15 @@ public:
     bool Append(const std::string &yaml_file, bool override = true)
     {
         if (!_rootNode.IsDefined())
+        {
             return Load(yaml_file);
+        }
 
         YAML::Node overrideNode = YAML::LoadFile(yaml_file);
         if (!overrideNode.IsDefined())
+        {
             return false;
+        }
 
         _rootNode = mergeNodes(_rootNode, overrideNode, !override);
         return true;
@@ -93,11 +102,15 @@ public:
     bool Append(const std::istream &yaml_str, bool override = true)
     {
         if (!_rootNode.IsDefined())
+        {
             return Load(yaml_str);
+        }
 
         YAML::Node overrideNode = YAML::Load(const_cast<std::istream &>(yaml_str));
         if (!overrideNode.IsDefined())
+        {
             return false;
+        }
 
         _rootNode = mergeNodes(_rootNode, overrideNode, !override);
         return true;
@@ -113,7 +126,9 @@ public:
             return true;
         }
         else
+        {
             return false;
+        }
     }
 
     // dump content to a output stream
@@ -205,50 +220,54 @@ public:
     // get array size
     const size_t size() const
     {
-        //assert(_rootNode.IsSequence());
+        // assert(_rootNode.IsSequence());
         if (_rootNode.IsSequence())
+        {
             return _rootNode.size();
+        }
         else
+        {
             return 0; // Not an array !!!
+        }
     }
 
 private:
     YAML::Node _rootNode;
-    friend std::ostream& operator<<(std::ostream& out, const Conf& conf);
+    friend std::ostream &operator<<(std::ostream &out, const Conf &conf);
 
 private:
-    YAML::Node mergeNodes(const YAML::Node& baseNode, const YAML::Node& overrideNode, bool concatSequences = false) 
+    YAML::Node mergeNodes(const YAML::Node &baseNode, const YAML::Node &overrideNode, bool concatSequences = false)
     {
-        if (!overrideNode.IsDefined() || overrideNode.IsNull()) 
+        if (!overrideNode.IsDefined() || overrideNode.IsNull())
         {
             return baseNode;
         }
-        if (!baseNode.IsDefined() || baseNode.IsNull()) 
+        if (!baseNode.IsDefined() || baseNode.IsNull())
         {
             return overrideNode;
         }
 
-        if (overrideNode.IsMap() && baseNode.IsMap()) 
+        if (overrideNode.IsMap() && baseNode.IsMap())
         {
             YAML::Node merged = baseNode; // Start with the base node
-            for (auto it = overrideNode.begin(); it != overrideNode.end(); ++it) 
+            for (auto it = overrideNode.begin(); it != overrideNode.end(); ++it)
             {
-                const std::string& key = it->first.as<std::string>();
+                const std::string &key = it->first.as<std::string>();
                 merged[key] = mergeNodes(baseNode[key], it->second, concatSequences);
             }
             return merged;
-        } 
-        else if (concatSequences && overrideNode.IsSequence() && baseNode.IsSequence()) 
+        }
+        else if (concatSequences && overrideNode.IsSequence() && baseNode.IsSequence())
         {
             // Concatenate sequences
             YAML::Node merged = baseNode;
-            for (const auto& item : overrideNode) 
+            for (const auto &item : overrideNode)
             {
                 merged.push_back(item);
             }
             return merged;
-        } 
-        else 
+        }
+        else
         {
             // For scalar or mixed types, override with the overrideNode's value
             return overrideNode;
@@ -293,12 +312,11 @@ const ValueType Conf::to() const
     return _rootNode.as<ValueType>();
 }
 
-inline std::ostream& operator<<(std::ostream& out, const Conf& conf) 
+inline std::ostream &operator<<(std::ostream &out, const Conf &conf)
 {
     out << conf._rootNode;
     return out;
 }
-
 
 } // namespace Utils
 } // namespace dt

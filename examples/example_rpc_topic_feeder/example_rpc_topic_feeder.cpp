@@ -1,14 +1,13 @@
-#include <iostream>
-#include <string>
-#include <sstream>
-#include <signal.h>
 #include <dtCore/dtLog>
 #include <dtCore/dtThread>
 #include <dtCore/src/dtRpc/dtRpcClient.h>
 #include <dtCore/src/dtRpc/dtRpcTopicFeeder.h>
 #include <dtCore/src/dtRpc/dtRpcUtil.h>
+#include <iostream>
 #include <rlab/ponytal/mobile_ctrl_service.grpc.pb.h>
-
+#include <signal.h>
+#include <sstream>
+#include <string>
 
 class SetMobileVelTopicFeeder : public dt::Rpc::TopicFeeder<rlab::ponytal::SetMobileVelReq, rlab::ponytal::SetMobileVelRsp>
 {
@@ -17,20 +16,20 @@ class SetMobileVelTopicFeeder : public dt::Rpc::TopicFeeder<rlab::ponytal::SetMo
 
 public:
     SetMobileVelTopicFeeder(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq,
-        void * udata)
-        : dt::Rpc::TopicFeeder<MessageType , ResponseType>(stub, cq)
+        void *udata)
+        : dt::Rpc::TopicFeeder<MessageType, ResponseType>(stub, cq)
     {
         LOG(debug) << "SetMobileVelTopicFeeder::SetMobileVelTopicFeeder()";
-        
+
         dt::Rpc::touchTimestamp(_message.mutable_header()->mutable_timestamp());
         _message.mutable_header()->set_seq(this->_id);
 
         // pre-allocate memory
-        
+
         // prepare async RPC service
-        _topic_writer = (static_cast<rlab::ponytal::MobileCtrlService::Stub*>(stub))->PrepareAsyncSetMobileVelStrm(&_client_ctx, &_response, cq);
+        _topic_writer = (static_cast<rlab::ponytal::MobileCtrlService::Stub *>(stub))->PrepareAsyncSetMobileVelStrm(&_client_ctx, &_response, cq);
         _session_state = SessionState::WAIT_CONNECT;
         _topic_writer->StartCall(&_call_context);
     }
@@ -51,7 +50,7 @@ void CatchSignal(int sig)
     bRun = false;
 }
 
-int main(int argc, char *argv[])
+int main(int argc, const char *argv[])
 {
     signal(SIGTERM, CatchSignal); // kill command
     signal(SIGINT, CatchSignal);  // keyboard interrupt, Ctrl + c
@@ -64,7 +63,7 @@ int main(int argc, char *argv[])
     {
         std::string address = "localhost:50031";
 
-        client = std::make_unique<dt::Rpc::Client<rlab::ponytal::MobileCtrlService> >("MobileCtrlService", address);
+        client = std::make_unique<dt::Rpc::Client<rlab::ponytal::MobileCtrlService>>("MobileCtrlService", address);
         // dt::Thread::SleepForMillis(1000);
 
         auto feeder = client->StartSession<SetMobileVelTopicFeeder>(nullptr);
@@ -88,17 +87,17 @@ int main(int argc, char *argv[])
         LOG(info) << "> stopped.";
         LOG(info) << "> Press any key and [Enter] to exit...";
     }
-    catch(const std::runtime_error& e)
+    catch (const std::runtime_error &e)
     {
         std::cerr << e.what() << '\n';
     }
-    catch(const std::exception& e)
+    catch (const std::exception &e)
     {
         std::cerr << e.what() << '\n';
     }
 
     LOG(info) << "Program terminated.";
     dt::Log::Terminate();
-    
+
     return 0;
 }

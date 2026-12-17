@@ -57,7 +57,8 @@ public:
         // by this call completion queue rpc event "new connection / close(waiting
         // for connect)" call-back by this notification completion queue
 #if defined(_WIN32) || defined(__CYGWIN__)
-        _rpc_thread = std::thread([this] {
+        _rpc_thread = std::thread([this]
+                                  {
             void *tag;
             bool ok;
             while (_cq.Next(&tag, &ok))
@@ -72,12 +73,12 @@ public:
                     }
                 }
             }
-            this->_running = false;
-        });
+            this->_running = false; });
 #else
         pthread_create(
             &_rpc_thread, NULL,
-            [](void *arg) -> void * {
+            [](void *arg) -> void *
+            {
                 ServiceCallerGrpc<ServiceType> *client =
                     (ServiceCallerGrpc<ServiceType> *)arg;
 
@@ -102,7 +103,7 @@ public:
 #endif
     }
 
-    /*! 
+    /*!
      * Stop all pending rpc calls and close calls.
      * Finally, the message dispatcher therad will stop running.
      */
@@ -110,7 +111,8 @@ public:
     {
         {
             std::lock_guard<std::mutex> lock(_call_list_mtx);
-            for (auto it : _calls) {
+            for (auto it : _calls)
+            {
                 it.second->TryCancelCallAndShutdown();
             }
             //_calls.clear();
@@ -127,7 +129,7 @@ public:
         if (_rpc_thread)
         {
             pthread_join(_rpc_thread, nullptr);
-            _rpc_thread = (pthread_t)nullptr;
+            _rpc_thread = (pthread_t) nullptr;
         }
 #endif
 
@@ -260,9 +262,13 @@ public:
     {
         auto call = _calls.find(call_id);
         if (call != _calls.end())
+        {
             return call->second;
+        }
         else
+        {
             return std::shared_ptr<Call>();
+        }
     }
 
 protected:
@@ -277,9 +283,9 @@ protected:
     std::mutex _call_list_mtx;
     std::unordered_map<uint64_t, std::shared_ptr<Call>> _calls;
 };
-/*! 
+/*!
  * @example example_grpc_service_caller.cpp
- * This examples shows how to use ServiceCallerGrpc and ServiceCallerGrpc::Call 
+ * This examples shows how to use ServiceCallerGrpc and ServiceCallerGrpc::Call
  * for calling RPC at client side.
  * @see example_grpc_service_listener.cpp
  */

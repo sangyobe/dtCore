@@ -23,7 +23,7 @@ class TopicSubscriber : public ClientSession
 {
 public:
     TopicSubscriber(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq)
         : ClientSession(stub, cq)
     {
@@ -48,7 +48,6 @@ public:
                 _session_state = SessionState::WAIT_READ_DONE;
                 _topic_reader->Read(&_message, &_call_context);
                 return true;
-            
             }
             else if (_session_state == SessionState::WAIT_FINISH)
             {

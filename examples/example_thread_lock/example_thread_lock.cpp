@@ -34,7 +34,7 @@ void *threadProc(void *arg)
     return 0;
 }
 
-int main(int argc, char **argv)
+int main(int argc, const char **argv)
 {
     int sum = 0;
     ThreadInfo th_info[num_thread];

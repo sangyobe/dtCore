@@ -37,17 +37,18 @@ public:
     StateSubscriberGrpc(const std::string &topic_name, const std::string &server_address);
     ~StateSubscriberGrpc();
 
-    void RegMessageHandler(std::function<void(StateType&)>);
+    void RegMessageHandler(std::function<void(StateType &)>);
     bool IsRunning();
     void Reconnect();
 
 private:
     std::string _topic_name{""};
     std::string _server_address{""};
-    std::function<void(StateType&)> _msg_handler {nullptr};
-    std::atomic<bool> _running {true};
+    std::function<void(StateType &)> _msg_handler{nullptr};
+    std::atomic<bool> _running{true};
 
-    class Session {
+    class Session
+    {
     public:
         Session(StateSubscriberGrpc<StateType> *subscriber);
         ~Session();
@@ -59,13 +60,14 @@ private:
         void Stop();
 
     private:
-        std::unique_ptr<dtproto::dtService::Stub> _stub {nullptr};
+        std::unique_ptr<dtproto::dtService::Stub> _stub{nullptr};
         grpc::ClientContext _ctx;
         grpc::CompletionQueue _cq;
         grpc::Status _status;
         std::unique_ptr<grpc::ClientAsyncReader<dtproto::std_msgs::State>> _stream_reader;
         dtproto::std_msgs::State _msg;
-        enum class RpcCallState {
+        enum class RpcCallState
+        {
             WAIT_START,
             READY_TO_READ,
             WAIT_READ_DONE,
@@ -73,7 +75,7 @@ private:
             FINISHED,
             PEER_DISCONNECTED
         };
-        RpcCallState _call_state {RpcCallState::WAIT_START};
+        RpcCallState _call_state{RpcCallState::WAIT_START};
 #if defined(_WIN32) || defined(__CYGWIN__)
         std::thread _rpc_recv_thread;
 #else
@@ -96,7 +98,10 @@ StateSubscriberGrpc<StateType>::StateSubscriberGrpc(const std::string &topic_nam
 template <typename StateType>
 StateSubscriberGrpc<StateType>::~StateSubscriberGrpc()
 {
-    if(_session) _session.reset();
+    if (_session)
+    {
+        _session.reset();
+    }
 }
 
 template <typename StateType>
@@ -114,7 +119,8 @@ bool StateSubscriberGrpc<StateType>::IsRunning()
 template <typename StateType>
 void StateSubscriberGrpc<StateType>::Reconnect()
 {
-    if (_session) {
+    if (_session)
+    {
         _session.reset();
     }
     _session = std::make_unique<Session>(this);
@@ -152,11 +158,12 @@ bool StateSubscriberGrpc<StateType>::Session::InitRequest()
             &_cq);
 
     _call_state = RpcCallState::WAIT_START;
-    _stream_reader->StartCall((void*)this);
+    _stream_reader->StartCall((void *)this);
     this->_subscriber->_running = true;
 
 #if defined(_WIN32) || defined(__CYGWIN__)
-    _rpc_recv_thread = std::thread([this] {
+    _rpc_recv_thread = std::thread([this]
+                                   {
         // LOG(INFO) << "RPC new-call handler()";
         void* tag;
         bool ok;
@@ -172,12 +179,12 @@ bool StateSubscriberGrpc<StateType>::Session::InitRequest()
             }
         }
         // LOG(INFO) << "RPC handler() exits.";
-        this->_subscriber->_running = false;
-    });
+        this->_subscriber->_running = false; });
 #else
     pthread_create(
         &_rpc_recv_thread, NULL,
-        [](void *arg) -> void * {
+        [](void *arg) -> void *
+        {
             StateSubscriberGrpc<StateType>::Session *client = (StateSubscriberGrpc<StateType>::Session *)arg;
 
             // LOG(INFO) << "RPC new-call handler()";
@@ -211,45 +218,50 @@ bool StateSubscriberGrpc<StateType>::Session::OnCompletionEvent()
 {
     std::lock_guard<std::mutex> lock(_call_mtx);
 
-    if (_call_state == RpcCallState::WAIT_START) {
+    if (_call_state == RpcCallState::WAIT_START)
+    {
 
-        if (!_status.ok()) {
+        if (!_status.ok())
+        {
             // LOG(INFO) << "PublishState rpc call failed.";
             return false;
         }
 
         // LOG(INFO) << "PublishState rpc call started.";
 
-        _stream_reader->Read(&_msg, (void*)this);
+        _stream_reader->Read(&_msg, (void *)this);
         _call_state = RpcCallState::WAIT_READ_DONE;
-
     }
-    else if (_call_state == RpcCallState::WAIT_READ_DONE) {
+    else if (_call_state == RpcCallState::WAIT_READ_DONE)
+    {
 
-        if (!_status.ok()) {
+        if (!_status.ok())
+        {
             std::cout << "PublishState rpc stream broken." << std::endl;
             return false;
         }
 
-        if (_subscriber->_msg_handler) {
+        if (_subscriber->_msg_handler)
+        {
             // LOG(INFO) << "Got a new message. Type = " << _msg.state().type_url();
             StateType state;
             _msg.state().UnpackTo(&state);
             _subscriber->_msg_handler(state);
         }
 
-        _stream_reader->Read(&_msg, (void*)this);
+        _stream_reader->Read(&_msg, (void *)this);
         _call_state = RpcCallState::WAIT_READ_DONE;
-
     }
-    else if (_call_state == RpcCallState::WAIT_FINISH) {
+    else if (_call_state == RpcCallState::WAIT_FINISH)
+    {
         // LOG(INFO) << "Finalize PublishState() service call.";
         _call_state = RpcCallState::FINISHED;
         // Once we're complete, deallocate the call object.
-        //delete this;
+        // delete this;
         return false;
     }
-    else {
+    else
+    {
         // LOG(INFO) << "Session::OnCompletionEvent, _call_state = " << static_cast<int>(_call_state);
         return false;
     }
@@ -266,7 +278,7 @@ bool StateSubscriberGrpc<StateType>::Session::TryCancelCallAndShutdown()
 
     if (_call_state != RpcCallState::WAIT_START &&
         _call_state != RpcCallState::WAIT_FINISH &&
-        _call_state != RpcCallState::FINISHED) 
+        _call_state != RpcCallState::FINISHED)
     {
         // LOG(INFO) << "Finishing...";
         _call_state = RpcCallState::WAIT_FINISH;
@@ -291,7 +303,7 @@ void StateSubscriberGrpc<StateType>::Session::Stop()
     if (_rpc_recv_thread)
     {
         pthread_join(_rpc_recv_thread, nullptr);
-        _rpc_recv_thread = (pthread_t)nullptr;
+        _rpc_recv_thread = (pthread_t) nullptr;
     }
 #endif
     // LOG(INFO) << "Session shutdown.";

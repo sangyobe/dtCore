@@ -29,14 +29,18 @@ public:
 
     /**
      * Constructor.
-     * @param counter_init counter의 초기값. 0보다 작으면 counter의 최대값으로 초기화한다. 
+     * @param counter_init counter의 초기값. 0보다 작으면 counter의 최대값으로 초기화한다.
      */
     Watchdog(int counter_init)
     {
         if (counter_init < 0)
+        {
             _counter = COUNTER_MAX;
+        }
         else
+        {
             _counter = counter_init;
+        }
     }
 
     /**
@@ -53,9 +57,13 @@ public:
     void Watch(bool watch = false)
     {
         if (watch)
+        {
             _counter = COUNTER_MAX;
+        }
         else if (_counter > 0)
+        {
             _counter--;
+        }
     }
 
     /**
@@ -87,14 +95,16 @@ public:
     }
 
     /**
-     * counter를 1 감소시키고 데이터 유효성 여부를 리턴한다. 만약 counter 감소 후 
+     * counter를 1 감소시키고 데이터 유효성 여부를 리턴한다. 만약 counter 감소 후
      * invalid한 경우는 counter를 리셋한다. 리셋 여부를 리턴한다.
      * @return true if it is reset after decreasing the internal counter.
      */
     bool DecAndReset(int counter = COUNTER_MAX)
     {
         if (DecAndCheckValid())
+        {
             return false;
+        }
         else
         {
             _counter = counter;

@@ -23,7 +23,7 @@ class TopicFeeder : public ClientSession
 {
 public:
     TopicFeeder(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq)
         : ClientSession(stub, cq)
     {

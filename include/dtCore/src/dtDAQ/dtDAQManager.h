@@ -11,9 +11,9 @@
  *
  */
 
-#include <thread>
-#include <mutex>
 #include "dtDataSource.h"
+#include <mutex>
+#include <thread>
 
 namespace dt
 {
@@ -37,7 +37,7 @@ public:
         std::lock_guard<std::mutex> lock(_src_mtx);
         _data_srcs.remove(src);
     }
-    virtual void Update(void* context = nullptr)
+    virtual void Update(void *context = nullptr)
     {
         std::lock_guard<std::mutex> lock(_src_mtx);
         for (const std::shared_ptr<DataSource> &src : _data_srcs)

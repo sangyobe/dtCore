@@ -1,0 +1,20 @@
+################################################################################
+# Polyspace Bug Finder 옵션 파일 — dtcore
+# 소스/결과 경로는 .gitlab-ci.yml 에서 명령행으로 전달
+# 주의: 옵션과 같은 줄에 주석(#) 사용 불가 — 별도 줄에만 허용
+################################################################################
+
+# ── 코드 메트릭 ──────────────────────────────────────────────────────────────
+# 순환 복잡도(Cyclomatic Complexity), 함수당 라인 수 등 코드 품질 지표 산출 (결함 검출과는 별개)
+# -code-metrics
+
+# ── 결과 범위  ───────────────────────────────────────────────────────────
+# include/ 헤더도 결과에 포함.
+-generate-results-for all-headers
+
+# proto 자동생성 파일(*.pb.cc / *.pb.h) 결함 리포트 제외
+# ci/polyspace.sh는 4개 dt 라이브러리 저장소가 모두 동일 — 제외 설정은 이 옵션 파일에서만 관리한다
+# 주의: custom= 값은 "카테고리 이름"이 아니라 실제 파일/폴더 경로다(폴더 지정 시 하위 폴더까지 재귀 제외).
+# src/proto/**.proto → CMake가 build/src/proto/** 에 .pb.h/.pb.cc를 생성하므로 그 경로를 지정한다.
+# 시스템/표준 라이브러리 헤더(/usr/include, /usr/lib) 는 all-headers 범위에서 제외
+-do-not-generate-results-for custom=build/src/proto,/usr/include,/usr/lib,/root/.local/ART_Framework

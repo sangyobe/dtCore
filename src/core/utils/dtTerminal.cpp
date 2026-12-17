@@ -97,8 +97,15 @@ void Term::SetupTerminal(bool showCursor)
     newTerm = oriTerm;
     newTerm.c_lflag &= ~(ICANON | ECHO);
     tcsetattr(STDIN_FILENO, TCSANOW, &newTerm);
-    int res = 0;
-    res = showCursor ? system("setterm -cursor on") : system("setterm -cursor off");
+    if (showCursor)
+    {
+        printf("\x1b[?25h");
+    }
+    else
+    {
+        printf("\x1b[?25l");
+    }
+    fflush(stdout);
 }
 
 void Term::RestoreTerminal(void)
@@ -109,8 +116,8 @@ void Term::RestoreTerminal(void)
     // Reset console mode
     tcsetattr(STDIN_FILENO, TCSANOW, &oriTerm);
 
-    int res = 0;
-    res = system("setterm -cursor on");
+    printf("\x1b[?25h");
+    fflush(stdout);
 }
 
 int Term::kbhit(void)
@@ -119,13 +126,17 @@ int Term::kbhit(void)
     int oldFd;
 
     oldFd = fcntl(STDIN_FILENO, F_GETFL, 0);
-    fcntl(STDIN_FILENO, F_SETFL, oldFd | O_NONBLOCK);
+    if (oldFd < 0)
+    {
+        return 0;
+    }
+    (void)fcntl(STDIN_FILENO, F_SETFL, oldFd | O_NONBLOCK);
     ch = getchar();
-    fcntl(STDIN_FILENO, F_SETFL, oldFd);
+    (void)fcntl(STDIN_FILENO, F_SETFL, oldFd);
 
     if (ch != EOF)
     {
-        ungetc(ch, stdin);
+        (void)ungetc(ch, stdin);
         return 1;
     }
 
@@ -144,17 +155,22 @@ void Term::GetCurPos(int *row, int *col)
     for (;;)
     {
         int cc = getchar();
+        if (cc == EOF || indx >= (int)sizeof(buff) - 1)
+        {
+            buff[indx] = '\0';
+            break;
+        }
         buff[indx] = (char)cc;
         indx++;
         if (cc == 'R')
         {
-            buff[indx + 1] = '\0';
+            buff[indx] = '\0';
             break;
         }
     }
 
-    sscanf(buff, "\x1b[%d;%dR", row, col);
-    fseek(stdin, 0, SEEK_END);
+    (void)sscanf(buff, "\x1b[%d;%dR", row, col);
+    (void)fseek(stdin, 0, SEEK_END);
 }
 
 } // namespace Utils

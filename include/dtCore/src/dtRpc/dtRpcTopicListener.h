@@ -24,11 +24,10 @@ class TopicListener : public ServerSession
 public:
     TopicListener(
         Server *server,
-        grpc::Service *service, 
-        grpc::CompletionQueue* cq_call, 
-        grpc::ServerCompletionQueue* cq_ntfy)
-        : ServerSession(server, service, cq_call, cq_ntfy)
-        , _topic_reader(&_server_ctx)
+        grpc::Service *service,
+        grpc::CompletionQueue *cq_call,
+        grpc::ServerCompletionQueue *cq_ntfy)
+        : ServerSession(server, service, cq_call, cq_ntfy), _topic_reader(&_server_ctx)
     {
     }
     virtual ~TopicListener() = default;

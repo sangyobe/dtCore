@@ -7,6 +7,5 @@ namespace dt
 namespace Utils
 {
 
-
 } // namespace Utils
 } // namespace dt

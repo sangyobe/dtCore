@@ -32,12 +32,15 @@ public:
     DAQManagerGrpc() {}
     virtual ~DAQManagerGrpc() {}
 
-    void Initialize() {
+    void Initialize()
+    {
         grpc::EnableDefaultHealthCheckService(true);
         grpc::reflection::InitProtoReflectionServerBuilderPlugin();
     }
-    void Terminate() {
+    void Terminate()
+    {
     }
+
 private:
 };
 

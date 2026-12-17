@@ -1,14 +1,16 @@
 #ifndef _DT_RTTUI_H_
 #define _DT_RTTUI_H_
 
-#include <stdint.h>
-#include <stddef.h>
-#include <stdarg.h>
 #include <atomic>
-#include <string>
-#include <thread>
+#include <memory>
 #include <pthread.h>
 #include <spdlog/spdlog.h>
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string>
+#include <termios.h> // struct termios must be a complete type in every TU (ODR)
+#include <thread>
 
 #include "dtLogQueue.hpp"
 
@@ -20,23 +22,23 @@ namespace Log
 // ───────────────────────────────────────────────
 // RtTui : main class
 // ───────────────────────────────────────────────
-class RtTui 
+class RtTui
 {
 public:
     // ───────────────────────────────────────────────
     // Constants
     // ───────────────────────────────────────────────
-    static constexpr size_t TUI_MAX_GROUPS         = 10;   // max groups in Area 1 per layout
-    static constexpr size_t TUI_MAX_ROWS_PER_GROUP = 20;   // max data rows per group
-    static constexpr size_t TUI_DATA_COL_LEN       = 24;   // max column string length
-    static constexpr int    TUI_MAX_COLS           = 10;   // max columns per row
-    static constexpr size_t TUI_TEXT_ROW_LEN       = 200;  // max text length for text-mode rows
-    static constexpr int    AREA2_MIN_ROWS         = 5;    // minimum Area 2 height (rows)
-    static constexpr size_t LOG_KEEP               = 2000; // log history circular buffer capacity
-    static constexpr size_t OUT_BUF_SIZE           = 262144; // 256 KB output buffer
-    static constexpr int    MAX_LAYOUTS            = 9;    // layouts switchable via keys '1'–'9'
-    static constexpr size_t QUEUE_CAPACITY         = 1024;
-    static constexpr size_t QUEUE_MSG_LEN          = 1024;
+    static constexpr size_t TUI_MAX_GROUPS = 10;         // max groups in Area 1 per layout
+    static constexpr size_t TUI_MAX_ROWS_PER_GROUP = 20; // max data rows per group
+    static constexpr size_t TUI_DATA_COL_LEN = 24;       // max column string length
+    static constexpr int TUI_MAX_COLS = 10;              // max columns per row
+    static constexpr size_t TUI_TEXT_ROW_LEN = 200;      // max text length for text-mode rows
+    static constexpr int AREA2_MIN_ROWS = 5;             // minimum Area 2 height (rows)
+    static constexpr size_t LOG_KEEP = 2000;             // log history circular buffer capacity
+    static constexpr size_t OUT_BUF_SIZE = 262144;       // 256 KB output buffer
+    static constexpr int MAX_LAYOUTS = 9;                // layouts switchable via keys '1'–'9'
+    static constexpr size_t QUEUE_CAPACITY = 1024;
+    static constexpr size_t QUEUE_MSG_LEN = 1024;
 
     // TUI uses MpscLogQueue with QUEUE_CAPACITY capacity and QUEUE_MSG_LEN-byte messages
     using TuiLogQueue = LogQueue<QUEUE_CAPACITY, QUEUE_MSG_LEN>;
@@ -45,43 +47,43 @@ public:
     // ───────────────────────────────────────────────
     // Area 1 data structures (double-buffered, RT-safe)
     // ───────────────────────────────────────────────
-    struct TuiDataRow 
+    struct TuiDataRow
     {
         char label[TUI_DATA_COL_LEN]{};
         char col[TUI_MAX_COLS][TUI_DATA_COL_LEN]{};
-        int  ncols{0};
+        int ncols{0};
         bool textMode{false};
         char text[TUI_TEXT_ROW_LEN]{};
     };
 
-    struct TuiGroupRowData 
+    struct TuiGroupRowData
     {
         TuiDataRow rows[TUI_MAX_ROWS_PER_GROUP]{};
-        int        nrows{0};
+        int nrows{0};
     };
 
-    struct TuiDataBuffer 
+    struct TuiDataBuffer
     {
-        TuiGroupRowData   groups[TUI_MAX_GROUPS]{};
+        TuiGroupRowData groups[TUI_MAX_GROUPS]{};
         std::atomic<bool> dirty{false};
     };
 
     // Group header (set once at startup via set_group, no RT safety required)
-    struct TuiGroupHeader 
+    struct TuiGroupHeader
     {
         char label[TUI_DATA_COL_LEN]{};
         char cols[TUI_MAX_COLS][TUI_DATA_COL_LEN]{};
-        int  ncols{0};
+        int ncols{0};
         bool active{false};
-        bool hideHeader{false};  // skip label + column-header + underline rows
+        bool hideHeader{false}; // skip label + column-header + underline rows
     };
 
     // Per-layout state: name + group headers + double-buffered data rows
-    struct TuiLayoutData 
+    struct TuiLayoutData
     {
-        char             name[32]{};
-        TuiGroupHeader   groupHeaders[TUI_MAX_GROUPS]{};
-        TuiDataBuffer    dataBuf[2]{};
+        char name[32]{};
+        TuiGroupHeader groupHeaders[TUI_MAX_GROUPS]{};
+        TuiDataBuffer dataBuf[2]{};
         std::atomic<int> dataWriteIdx{0};
         std::atomic<bool> defined{false};
     };
@@ -93,14 +95,14 @@ public:
     // Construct as:  TuiCol("%+8.3f", velocity)
     //                TuiCol("0x%04X", statusWord)
     //                TuiCol("%d",     count)
-    struct TuiCol 
+    struct TuiCol
     {
         char buf[TUI_DATA_COL_LEN]{};
 
-        template<typename T>
-        TuiCol(const char *fmt, T value) noexcept 
+        template <typename T>
+        TuiCol(const char *fmt, T value) noexcept
         {
-            snprintf(buf, sizeof(buf), fmt, value);
+            (void)snprintf(buf, sizeof(buf), fmt, value);
         }
     };
 
@@ -109,9 +111,9 @@ public:
     ~RtTui();
 
     // ── init / stop (called from NRT context) ──────────────
-    bool Init();   // enter terminal raw mode
-    void Stop();   // restore terminal
-    void Tick();   // drain queue, handle keys, render (called from RtLog drain thread)
+    bool Init(); // enter terminal raw mode
+    void Stop(); // restore terminal
+    void Tick(); // drain queue, handle keys, render (called from RtLog drain thread)
 
     // ── Layout management ──────────────────────────────────
     // layoutIdx: 0 ~ MAX_LAYOUTS-1 (user switches via keys '1'~'9')
@@ -123,7 +125,7 @@ public:
     void SetGroup(int layoutIdx, int groupIdx, const char *labelHdr, const char *colHdrs[], int ncols);
 
     // Variadic convenience — all colHdrs args must be const char*
-    template<typename... Args>
+    template <typename... Args>
     void SetGroupV(int layoutIdx, int groupIdx, const char *labelHdr, Args... colHdrs);
 
     // Headerless group — activates the group slot but renders no label row,
@@ -135,7 +137,7 @@ public:
     // layoutIdx: 0 ~ MAX_LAYOUTS-1
     // groupIdx : 0 ~ TUI_MAX_GROUPS-1
     // rowIdx   : 0 ~ TUI_MAX_ROWS_PER_GROUP-1
-    template<typename... Args>
+    template <typename... Args>
     void SetRowFmt(int layoutIdx, int groupIdx, int rowIdx, const char *label, const char *format, Args... args);
 
     // Per-column format: each TuiCol carries its own format string and pre-formatted value.
@@ -146,7 +148,7 @@ public:
     //       TuiCol("0x%04X", statusWord),   // hex int
     //       TuiCol("%+8.1f", desPos),        // signed float
     //       TuiCol("%+8d",   tgtTPU));       // signed int
-    template<typename... Cols>
+    template <typename... Cols>
     void SetRowCols(int layoutIdx, int groupIdx, int rowIdx, const char *label, Cols &&...cols);
 
     // Full-width text row: displays label + pre-formatted string (ignores column layout)
@@ -164,88 +166,95 @@ public:
     void Log(spdlog::level::level_enum level, const char *fmt, ...) noexcept;
     void LogV(spdlog::level::level_enum level, const char *fmt, va_list args) noexcept;
 
-    char PopPendingKey() 
+    char PopPendingKey()
     {
         char key = m_lastKey.exchange(0, std::memory_order_relaxed);
         return key;
     }
 
-    int GetCurrentLayout() const noexcept 
+    int GetCurrentLayout() const noexcept
     {
         return m_currentLayout.load(std::memory_order_relaxed);
     }
 
 private:
     // ── member variables ─────────────────────────────────
-    TuiLogQueue         m_logQueue;
+    TuiLogQueue m_logQueue;
 
     // Area 1: per-layout state (name + group headers + double-buffered data)
-    TuiLayoutData       m_layouts[MAX_LAYOUTS]{};
-    std::atomic<int>    m_currentLayout{0};     // 0-based; key '1' → layout 0
-    std::atomic<bool>   m_layoutChanged{false}; // triggers screen clear on next tick
+    TuiLayoutData m_layouts[MAX_LAYOUTS]{};
+    std::atomic<int> m_currentLayout{0};      // 0-based; key '1' → layout 0
+    std::atomic<bool> m_layoutChanged{false}; // triggers screen clear on next tick
 
     // Area 2: log history (NRT only, no lock needed) — circular buffer
-    TuiLogEntry         m_logHistory[LOG_KEEP]{};
-    size_t              m_logCount{0};
-    size_t              m_logHead{0};
-    size_t              m_scrollOffset{0};  // 0 = bottom (newest)
-    bool                m_autoScroll{true};
-    std::atomic<char>   m_lastKey{0};  // TUI→main key relay
+    TuiLogEntry m_logHistory[LOG_KEEP]{};
+    size_t m_logCount{0};
+    size_t m_logHead{0};
+    size_t m_scrollOffset{0}; // 0 = bottom (newest)
+    bool m_autoScroll{true};
+    std::atomic<char> m_lastKey{0}; // TUI→main key relay
 
-    std::atomic<bool>   m_running{false};
-    std::atomic<bool>   m_termActive{false};
+    std::atomic<bool> m_running{false};
+    std::atomic<bool> m_termActive{false};
 
     // Terminal state
     std::unique_ptr<struct termios> m_oldTermios;
-    int                 m_termRows{24};
-    int                 m_termCols{80};
-    int                 m_prevTermRows{0};
-    int                 m_prevTermCols{0};
-    int                 m_stdout_fd{-1};    // private O_NONBLOCK fd; STDOUT_FILENO as fallback
+    int m_termRows{24};
+    int m_termCols{80};
+    int m_prevTermRows{0};
+    int m_prevTermCols{0};
+    int m_stdout_fd{-1}; // private O_NONBLOCK fd; STDOUT_FILENO as fallback
 
     // Output double-buffer (minimizes write() syscalls)
-    char                m_outBuf[OUT_BUF_SIZE];
-    size_t              m_outPos{0};
+    char m_outBuf[OUT_BUF_SIZE];
+    size_t m_outPos{0};
 
     // Clipboard mechanism
-    enum class ClipboardMethod { None, Osc52, WlCopy, XClip, XSel };
-    ClipboardMethod     m_clipMethod{ClipboardMethod::None};
-    std::string         m_clipText;
+    enum class ClipboardMethod
+    {
+        None,
+        Osc52,
+        WlCopy,
+        XClip,
+        XSel
+    };
+    ClipboardMethod m_clipMethod{ClipboardMethod::None};
+    std::string m_clipText;
     // m_clipMtx guards m_clipText/m_clipPending only (plain lock/unlock, no PI
     // protocol involved, so it is safe for the SCHED_OTHER clipboard worker
     // thread under Xenomai Cobalt). The worker is woken via m_clipEventFd +
     // poll() instead of a pthread condvar: poll() is a plain Linux syscall,
     // so it blocks/wakes correctly regardless of Cobalt's weak-thread status.
-    pthread_mutex_t     m_clipMtx;
-    int                 m_clipEventFd{-1};
-    bool                m_clipPending{false};
-    std::atomic<bool>   m_clipThreadRun{false};
-    std::thread         m_clipThread;
+    pthread_mutex_t m_clipMtx;
+    int m_clipEventFd{-1};
+    bool m_clipPending{false};
+    std::atomic<bool> m_clipThreadRun{false};
+    std::thread m_clipThread;
 
     // Mouse selection state
-    bool                m_mouseDragging{false};
-    bool                m_hasSelection{false};
-    bool                m_dragHadMotion{false};  // true if any motion event arrived during current drag
-    bool                m_hadSelectionOnPress{false};  // selection state saved at mouse press
-    int                 m_dragCurrentTermRow{0};
-    size_t              m_selStartLogIdx{0};
-    size_t              m_selEndLogIdx{0};
-    size_t              m_savedSelStart{0};
-    size_t              m_savedSelEnd{0};
+    bool m_mouseDragging{false};
+    bool m_hasSelection{false};
+    bool m_dragHadMotion{false};       // true if any motion event arrived during current drag
+    bool m_hadSelectionOnPress{false}; // selection state saved at mouse press
+    int m_dragCurrentTermRow{0};
+    size_t m_selStartLogIdx{0};
+    size_t m_selEndLogIdx{0};
+    size_t m_savedSelStart{0};
+    size_t m_savedSelEnd{0};
 
     // Area 2 geometry — updated at start of each Tick(), used by HandleMouseEvent()
-    int                 m_area2StartRow{0};
-    int                 m_area2Height{0};
-    size_t              m_lastRenderStartIdx{0};
+    int m_area2StartRow{0};
+    int m_area2Height{0};
+    size_t m_lastRenderStartIdx{0};
 
     // Copy feedback display (countdown in Tick frames at 25 Hz)
-    int                 m_copyFeedbackTicks{0};
-    size_t              m_copiedLineCount{0};
-    bool                m_clipUnsupported{false};  // true when last copy attempt failed (None method)
+    int m_copyFeedbackTicks{0};
+    size_t m_copiedLineCount{0};
+    bool m_clipUnsupported{false}; // true when last copy attempt failed (None method)
 
 private:
     // Helper for formatting individual columns
-    template<typename T>
+    template <typename T>
     void FormatColumn(char *buf, size_t buf_size, const char *format, T value);
 
     // Helper for setting row data (layout- and group-index based)
@@ -255,7 +264,7 @@ private:
     int CalcArea1Height() const noexcept;
 
     // Recursive variadic helpers for format-based columns
-    template<typename T, typename... Args>
+    template <typename T, typename... Args>
     void FormatColumnsRecursive(int colIdx, char cols[][TUI_DATA_COL_LEN], const char *format, T value, Args... rest);
 
     void FormatColumnsRecursive(int colIdx, char cols[][TUI_DATA_COL_LEN], const char *format);
@@ -306,19 +315,19 @@ private:
 
     // Try to parse a SGR mouse sequence; returns byte count consumed or 0
     static ssize_t ParseMouseSgr(const char *buf, ssize_t len,
-                                  int &btn, int &col, int &row,
-                                  bool &isRelease) noexcept;
- 
+                                 int &btn, int &col, int &row,
+                                 bool &isRelease) noexcept;
+
     // Output buffer (single write() syscall per frame)
     void FlushOutput();
     void AppendData(const char *s, size_t len);
     void AppendData_str(const char *s);
-    void AppendData_hbar(int n);  // append n ─ (U+2500) characters (3 bytes each)
+    void AppendData_hbar(int n); // append n ─ (U+2500) characters (3 bytes each)
 
-    int Utf8CodePointCount(const char* s)
+    int Utf8CodePointCount(const char *s)
     {
         int n = 0;
-        while (*s) 
+        while (*s)
         {
             if ((*s & 0xC0) != 0x80)
             {
@@ -330,8 +339,8 @@ private:
         return n;
     };
 
-    template<typename... Args>
-    inline void SafeSnprintf(const char *fmt, Args... args) 
+    template <typename... Args>
+    inline void SafeSnprintf(const char *fmt, Args... args)
     {
         if (m_outPos >= OUT_BUF_SIZE)
         {
@@ -355,22 +364,22 @@ private:
     }
 };
 
-};  // namespace Log
-};  // namespace dt
+}; // namespace Log
+}; // namespace dt
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Template Implementation (must be in header)
 // ═══════════════════════════════════════════════════════════════════════════
 
-template<typename... Args>
-void dt::Log::RtTui::SetGroupV(int layoutIdx, int groupIdx, const char *labelHdr, Args... colHdrs) 
+template <typename... Args>
+void dt::Log::RtTui::SetGroupV(int layoutIdx, int groupIdx, const char *labelHdr, Args... colHdrs)
 {
-    const char *cols[] = { static_cast<const char*>(colHdrs)... };
+    const char *cols[] = {static_cast<const char *>(colHdrs)...};
     SetGroup(layoutIdx, groupIdx, labelHdr, cols, (int)(sizeof...(colHdrs)));
 }
 
-template<typename... Args>
-void dt::Log::RtTui::SetRowFmt(int layoutIdx, int groupIdx, int rowIdx, const char *label, const char *format, Args... args) 
+template <typename... Args>
+void dt::Log::RtTui::SetRowFmt(int layoutIdx, int groupIdx, int rowIdx, const char *label, const char *format, Args... args)
 {
     if (layoutIdx < 0 || layoutIdx >= MAX_LAYOUTS)
     {
@@ -397,7 +406,7 @@ void dt::Log::RtTui::SetRowFmt(int layoutIdx, int groupIdx, int rowIdx, const ch
         ncols = TUI_MAX_COLS;
     }
 
-    const char* colPtrs[TUI_MAX_COLS];
+    const char *colPtrs[TUI_MAX_COLS];
     for (int i = 0; i < ncols; ++i)
     {
         colPtrs[i] = cols[i];
@@ -406,21 +415,27 @@ void dt::Log::RtTui::SetRowFmt(int layoutIdx, int groupIdx, int rowIdx, const ch
     SetRowData(layoutIdx, groupIdx, rowIdx, label, colPtrs, ncols);
 }
 
-template<typename... Cols>
-void dt::Log::RtTui::SetRowCols(int layoutIdx, int groupIdx, int rowIdx, const char *label, Cols &&...cols) 
+template <typename... Cols>
+void dt::Log::RtTui::SetRowCols(int layoutIdx, int groupIdx, int rowIdx, const char *label, Cols &&...cols)
 {
     if (layoutIdx < 0 || layoutIdx >= MAX_LAYOUTS)
+    {
         return;
+    }
 
     if (groupIdx < 0 || groupIdx >= (int)TUI_MAX_GROUPS)
+    {
         return;
+    }
 
     if (rowIdx < 0 || rowIdx >= (int)TUI_MAX_ROWS_PER_GROUP)
+    {
         return;
+    }
 
     TuiCol colArr[] = {std::forward<Cols>(cols)...};
     int ncols = (int)sizeof...(cols);
-    if (ncols > TUI_MAX_COLS) 
+    if (ncols > TUI_MAX_COLS)
     {
         ncols = TUI_MAX_COLS;
     }
@@ -434,8 +449,8 @@ void dt::Log::RtTui::SetRowCols(int layoutIdx, int groupIdx, int rowIdx, const c
     SetRowData(layoutIdx, groupIdx, rowIdx, label, ptrs, ncols);
 }
 
-template<typename T, typename... Args>
-void dt::Log::RtTui::FormatColumnsRecursive(int colIdx, char cols[][TUI_DATA_COL_LEN], const char *format, T value, Args... rest) 
+template <typename T, typename... Args>
+void dt::Log::RtTui::FormatColumnsRecursive(int colIdx, char cols[][TUI_DATA_COL_LEN], const char *format, T value, Args... rest)
 {
     if (colIdx >= TUI_MAX_COLS)
     {
@@ -446,40 +461,40 @@ void dt::Log::RtTui::FormatColumnsRecursive(int colIdx, char cols[][TUI_DATA_COL
     FormatColumnsRecursive(colIdx + 1, cols, format, rest...);
 }
 
-inline void dt::Log::RtTui::FormatColumnsRecursive(int colIdx, char cols[][TUI_DATA_COL_LEN], const char *format) 
+inline void dt::Log::RtTui::FormatColumnsRecursive(int colIdx, char cols[][TUI_DATA_COL_LEN], const char *format)
 {
     (void)colIdx;
     (void)cols;
     (void)format;
 }
 
-template<typename T>
-void dt::Log::RtTui::FormatColumn(char *buf, size_t buf_size, const char *format, T value) 
+template <typename T>
+void dt::Log::RtTui::FormatColumn(char *buf, size_t buf_size, const char *format, T value)
 {
-    if constexpr (std::is_same_v<T, bool>) 
+    if constexpr (std::is_same_v<T, bool>)
     {
-        snprintf(buf, buf_size, format, static_cast<bool>(value));
+        (void)snprintf(buf, buf_size, format, static_cast<bool>(value));
     }
-    else if constexpr (std::is_floating_point_v<T>) 
+    else if constexpr (std::is_floating_point_v<T>)
     {
-        snprintf(buf, buf_size, format, static_cast<double>(value));
+        (void)snprintf(buf, buf_size, format, static_cast<double>(value));
     }
-    else if constexpr (std::is_signed_v<T>) 
+    else if constexpr (std::is_signed_v<T>)
     {
-        snprintf(buf, buf_size, format, static_cast<long long>(value));
+        (void)snprintf(buf, buf_size, format, static_cast<long long>(value));
     }
-    else if constexpr (std::is_unsigned_v<T>) 
+    else if constexpr (std::is_unsigned_v<T>)
     {
-        snprintf(buf, buf_size, format, static_cast<unsigned long long>(value));
+        (void)snprintf(buf, buf_size, format, static_cast<unsigned long long>(value));
     }
-    else if constexpr (std::is_same_v<T, const char*> || std::is_same_v<T, char*>) 
+    else if constexpr (std::is_same_v<T, const char *> || std::is_same_v<T, char *>)
     {
-        snprintf(buf, buf_size, format, value);
+        (void)snprintf(buf, buf_size, format, value);
     }
-    else 
+    else
     {
-        snprintf(buf, buf_size, "?");
+        (void)snprintf(buf, buf_size, "?");
     }
 }
 
-#endif  // _DT_RTTUI_H_
+#endif // _DT_RTTUI_H_

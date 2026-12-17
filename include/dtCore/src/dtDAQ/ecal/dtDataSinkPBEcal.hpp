@@ -17,7 +17,7 @@
 #include <ecal/msg/protobuf/publisher.h>
 #include <string>
 
-//#define PRINT_PUB_SUB_INFO
+// #define PRINT_PUB_SUB_INFO
 #ifdef PRINT_PUB_SUB_INFO
 #include <iostream>
 #endif
@@ -32,7 +32,8 @@ class DataSinkPBEcal : public DataSinkPB<T>
 {
 public:
     DataSinkPBEcal(const std::string &topic_name) : _pub(topic_name) {}
-    void Publish(T& msg) {
+    void Publish(T &msg)
+    {
 #ifdef PRINT_PUB_SUB_INFO
         std::cout << "------------------------------------------" << std::endl;
         std::cout << "Publish topic : " << _pub.GetTopicName() << std::endl;

@@ -45,12 +45,12 @@ std::tuple<std::string, std::string> split_by_directory(const std::string &fname
 
 /**
  * split file path into file path and its file extension.
- * 
+ *
  * "file.txt" => ("file", ".txt")
  * "file" => ("file", "")
  * "file." => ("file.", "")
  * "/dir1/dir2/file.txt" => ("/dir1/dir2/file", ".txt")
- * 
+ *
  * the starting dot in filenames is ignored (hidden files):
  * ".file" => (".file". "")
  * "dir/.file" => ("dir/.file", "")
@@ -61,18 +61,25 @@ std::tuple<std::string, std::string> split_by_extension(const std::string &fname
 /**
  * append datetime to given filename.
  */
-std::string annotate_filename_datetime(const std::string file_basename);
+std::string annotate_filename_datetime(const std::string &file_basename);
 
 /**
  * append index(number) to given filename.
  */
-std::string annotate_filename_index(const std::string file_basename, std::size_t index);
+std::string annotate_filename_index(const std::string &file_basename, std::size_t index);
 
 /**
  * create the given directory - and all directories leading to it.
  * @return true on success or if the directory already exists.
  */
 bool create_dir(const std::string &path);
+
+/**
+ * remove the given path only if it is a regular file or a symbolic link to one.
+ * Device files, directories, FIFOs and sockets are left untouched.
+ * @return true if the file was removed, false otherwise (including when it does not exist).
+ */
+bool remove_regular_file(const std::string &path) noexcept;
 
 /**
  * delete the target if exists, and rename the src file to target.
@@ -85,7 +92,6 @@ bool rename_file(const std::string &src_filename, const std::string &target_file
  * @return concatenated file path.
  */
 std::string join_path(const std::string &pathname, const std::string &filename);
-
 
 /**
  * get file size.

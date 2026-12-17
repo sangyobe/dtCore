@@ -21,7 +21,7 @@ template <typename T>
 class DataSinkPB : public DataSink
 {
 public:
-    virtual void Publish(T& msg) {}
+    virtual void Publish(T &msg) {}
 };
 
 } // namespace DAQ

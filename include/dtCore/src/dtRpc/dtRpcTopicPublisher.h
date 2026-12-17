@@ -11,8 +11,8 @@
  *
  */
 
-#include <dtCore/dtThread>
 #include "dtRpcServerSession.h"
+#include <dtCore/dtThread>
 
 namespace dt
 {
@@ -25,11 +25,10 @@ class TopicPublisher : public ServerSession
 public:
     TopicPublisher(
         Server *server,
-        grpc::Service *service, 
-        grpc::CompletionQueue* cq_call, 
-        grpc::ServerCompletionQueue* cq_ntfy)
-        : ServerSession(server, service, cq_call, cq_ntfy)
-        , _topic_writer(&_server_ctx)
+        grpc::Service *service,
+        grpc::CompletionQueue *cq_call,
+        grpc::ServerCompletionQueue *cq_ntfy)
+        : ServerSession(server, service, cq_call, cq_ntfy), _topic_writer(&_server_ctx)
     {
     }
     virtual ~TopicPublisher() = default;
@@ -52,9 +51,9 @@ public:
                     // std::lock_guard<std::mutex> lock(_proc_mtx);
                     _session_state = SessionState::READY_TO_WRITE;
                 }
-                
+
                 OnRequest(_request);
-                
+
                 // _run_topic_publisher.store(true);
                 // _topic_publisher = std::thread([this] (void) {
                 //     while (_run_topic_publisher.load())

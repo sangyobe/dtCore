@@ -1,9 +1,9 @@
 include(ArtUtil)
 
 include_directories(
-    "${CMAKE_SOURCE_DIR}/extlib/spdlog/include"
-    "${CMAKE_SOURCE_DIR}/extlib/yaml-cpp/include"
-    "${CMAKE_SOURCE_DIR}/extlib/mcap/cpp/mcap/include"
+    "${ARTF_INSTALL_DIR}/include/spdlog/include"
+    "${ARTF_INSTALL_DIR}/include/yaml-cpp/include"
+    "${ARTF_INSTALL_DIR}/include/mcap/cpp/mcap/include"
     "${CMAKE_SOURCE_DIR}/include"
 )
 link_directories(

@@ -68,7 +68,8 @@ public:
         // by this call completion queue rpc event "new connection / close(waiting
         // for connect)" call-back by this notification completion queue
 #if defined(_WIN32) || defined(__CYGWIN__)
-        _rpc_thread = std::thread([this] {
+        _rpc_thread = std::thread([this]
+                                  {
             void *tag;
             bool ok;
             while (_cq->Next(&tag, &ok))
@@ -82,12 +83,12 @@ public:
                         RemoveSession(static_cast<ServiceListenerGrpc::Session *>(tag)->GetId());
                     }
                 }
-            }
-        });
+            } });
 #else
         pthread_create(
             &_rpc_thread, NULL,
-            [](void *arg) -> void * {
+            [](void *arg) -> void *
+            {
                 ServiceListenerGrpc *client = (ServiceListenerGrpc *)arg;
 
                 void *tag;
@@ -135,7 +136,7 @@ public:
         if (_rpc_thread)
         {
             pthread_join(_rpc_thread, nullptr);
-            _rpc_thread = (pthread_t)nullptr;
+            _rpc_thread = (pthread_t) nullptr;
         }
 #endif
 
@@ -153,8 +154,7 @@ public:
         Session(ServiceListenerGrpc *server, grpc::Service *service,
                 grpc::ServerCompletionQueue *cq,
                 void * /*placeholder for user data*/)
-            : _server(server), _service(service), _cq(cq),
-              _call_state(CallState::WAIT_CONNECT)
+            : _server(server), _service(service), _cq(cq), _call_state(CallState::WAIT_CONNECT)
         {
             _id = AllocSessionId();
             _call_state = CallState::WAIT_CONNECT;
@@ -268,9 +268,13 @@ public:
     {
         auto session = _sessions.find(session_id);
         if (session != _sessions.end())
+        {
             return session->second;
+        }
         else
+        {
             return std::shared_ptr<Session>();
+        }
     }
 
 protected:
@@ -283,13 +287,13 @@ protected:
     std::thread _rpc_thread;
 #else
     pthread_t _rpc_thread;
-#endif  
+#endif
     std::mutex _session_list_mtx;
     std::unordered_map<uint64_t, std::shared_ptr<Session>> _sessions;
 };
-/*! 
+/*!
  * @example example_grpc_service_listener.cpp
- * This examples shows how to use ServiceListenerGrpc and ServiceListenerGrpc::Session 
+ * This examples shows how to use ServiceListenerGrpc and ServiceListenerGrpc::Session
  * for handling remove RPC call at server side.
  * @see example_grpc_service_caller.cpp
  */
