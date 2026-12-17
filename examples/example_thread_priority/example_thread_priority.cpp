@@ -21,7 +21,7 @@ void *threadProc(void *arg)
     return 0;
 }
 
-int main(int argc, char **argv)
+int main(int argc, const char **argv)
 {
     dtTerm::SetupTerminal(false);
 
@@ -55,7 +55,7 @@ int main(int argc, char **argv)
             {
             case 'Q':
             case 'q':
-                bRun.store(false);
+                (void)bRun.exchange(false);
                 break;
             }
         }

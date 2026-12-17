@@ -11,7 +11,7 @@ set(_targetsDefined)
 set(_targetsNotDefined)
 set(_expectedTargets)
 
-foreach(_expectedTarget artf::dtcore artf::dtcore_grpc artf::dtproto artf::dtproto_grpc)
+foreach(_expectedTarget artf::dtcore artf::dtcore_grpc artf::dtcore_ethercat artf::dtproto artf::dtproto_grpc)
     list(APPEND _expectedTargets ${_expectedTarget})
 
     if(NOT TARGET ${_expectedTarget})
@@ -64,7 +64,22 @@ add_library(artf::dtcore_grpc STATIC IMPORTED GLOBAL)
 set_target_properties(artf::dtcore_grpc PROPERTIES
     IMPORTED_LOCATION ${_IMPORT_PREFIX}/lib/libdtcore_grpc.a
     INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include"
-    INTERFACE_LINK_LIBRARIES "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf;gRPC::grpc++;gRPC::grpc++_reflection" # "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf"
+    INTERFACE_LINK_LIBRARIES "artf::dtcore;protobuf::libprotobuf;gRPC::grpc++;gRPC::grpc++_reflection"
+    INTERFACE_COMPILE_FEATURES "cxx_std_17"
+    LINKER_LANGUAGE CXX
+)
+
+# Create imported target artf::dtcore_ethercat (only present if dtCore was
+# built with -DBUILD_dtCore_EtherCAT=ON). Locates the RTDM (native Xenomai
+# driver) variant of the IgH EtherCAT master, same as dtCore's own build.
+find_path(ECRT_INCLUDE_DIR ecrt.h HINTS /opt/etherlab/include)
+find_library(ECRT_LIBRARY NAMES ethercat_rtdm HINTS /opt/etherlab/lib)
+
+add_library(artf::dtcore_ethercat STATIC IMPORTED GLOBAL)
+set_target_properties(artf::dtcore_ethercat PROPERTIES
+    IMPORTED_LOCATION ${_IMPORT_PREFIX}/lib/libdtcore_ethercat.a
+    INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include;${ECRT_INCLUDE_DIR}"
+    INTERFACE_LINK_LIBRARIES "artf::dtcore;${ECRT_LIBRARY}"
     INTERFACE_COMPILE_FEATURES "cxx_std_17"
     LINKER_LANGUAGE CXX
 )
@@ -74,7 +89,7 @@ add_library(artf::dtproto STATIC IMPORTED GLOBAL)
 set_target_properties(artf::dtproto PROPERTIES
     IMPORTED_LOCATION ${_IMPORT_PREFIX}/lib/libdtproto.a
     INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include;${_IMPORT_PREFIX}/include"
-    INTERFACE_LINK_LIBRARIES "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf" # "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf;gRPC::grpc++;gRPC::grpc++_reflection"
+    INTERFACE_LINK_LIBRARIES "protobuf::libprotobuf" # "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf;gRPC::grpc++;gRPC::grpc++_reflection"
     INTERFACE_COMPILE_FEATURES "cxx_std_17"
     LINKER_LANGUAGE CXX
 )
@@ -83,7 +98,7 @@ add_library(artf::dtproto_grpc STATIC IMPORTED GLOBAL)
 set_target_properties(artf::dtproto_grpc PROPERTIES
     IMPORTED_LOCATION ${_IMPORT_PREFIX}/lib/libdtproto_grpc.a
     INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include;${_IMPORT_PREFIX}/include"
-    INTERFACE_LINK_LIBRARIES "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf;gRPC::grpc++;gRPC::grpc++_reflection" # "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf;gRPC::grpc++"
+    INTERFACE_LINK_LIBRARIES "protobuf::libprotobuf;gRPC::grpc++;gRPC::grpc++_reflection" # "yaml-cpp::yaml-cpp;spdlog::spdlog;protobuf::libprotobuf;gRPC::grpc++"
     INTERFACE_COMPILE_FEATURES "cxx_std_17"
     LINKER_LANGUAGE CXX
 )

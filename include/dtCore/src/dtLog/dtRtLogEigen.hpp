@@ -28,12 +28,14 @@
 #include "dtRtLog.hpp"
 #include <eigen3/Eigen/Dense>
 
-namespace dt {
+namespace dt
+{
 
-namespace Log {
+namespace Log
+{
 
-template<typename Derived>
-RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const Eigen::MatrixBase<Derived>& vec) noexcept
+template <typename Derived>
+RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const Eigen::MatrixBase<Derived> &vec) noexcept
 {
     if (!m_active)
     {
@@ -72,9 +74,9 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const Eigen::MatrixBase<Deriv
 // Explicit specialization for std::vector<Eigen::VectorXd>.
 // Reuses the MatrixBase overload above to format each inner vector as [...].
 // Output example: [[1.000000, 2.000000], [3.000000, 4.000000]]
-template<>
-inline RtLog::LogRtStream&
-RtLog::LogRtStream::operator<<(const std::vector<Eigen::VectorXd>& vecs) noexcept
+template <>
+inline RtLog::LogRtStream &
+RtLog::LogRtStream::operator<<(const std::vector<Eigen::VectorXd> &vecs) noexcept
 {
     if (!m_active)
     {
@@ -106,6 +108,6 @@ RtLog::LogRtStream::operator<<(const std::vector<Eigen::VectorXd>& vecs) noexcep
     return *this;
 }
 
-}   // namespace Log
+} // namespace Log
 
-}   // namespace dt
+} // namespace dt

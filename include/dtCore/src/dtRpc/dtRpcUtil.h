@@ -12,10 +12,10 @@
  */
 
 #include <ctime>
-#include <stdexcept>
-#include <string>
 #include <dtCore/dtLog>
 #include <google/protobuf/timestamp.pb.h>
+#include <stdexcept>
+#include <string>
 
 namespace dt
 {

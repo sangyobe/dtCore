@@ -24,9 +24,9 @@ class GenericServer : public ServerSession
 public:
     GenericServer(
         Server *server,
-        grpc::Service *service, 
-        grpc::CompletionQueue* cq_call, 
-        grpc::ServerCompletionQueue* cq_ntfy)
+        grpc::Service *service,
+        grpc::CompletionQueue *cq_call,
+        grpc::ServerCompletionQueue *cq_ntfy)
         : ServerSession(server, service, cq_call, cq_ntfy)
     {
     }

@@ -9,24 +9,24 @@
 #ifndef _DT_RTLOG_H_
 #define _DT_RTLOG_H_
 
-#include <spdlog/spdlog.h>
+#include <array>
+#include <atomic>
+#include <cerrno>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <fcntl.h>
+#include <iomanip>
 #include <spdlog/logger.h>
 #include <spdlog/sinks/base_sink.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <syslog.h>
-#include <cerrno>
+#include <spdlog/spdlog.h>
 #include <sys/stat.h>
-#include <atomic>
-#include <array>
-#include <cstdint>
-#include <cstring>
-#include <cstdio>
-#include <cstdarg>
-#include <ctime>
+#include <syslog.h>
 #include <type_traits>
+#include <unistd.h>
 #include <vector>
-#include <iomanip>
 
 #include "dtLogQueue.hpp"
 #include "dtRtTui.hpp"
@@ -34,8 +34,8 @@
 // Forward declaration for optional Eigen support (include dtRtLogEigen.hpp for the implementation)
 namespace Eigen
 {
-    template<typename Derived>
-    class MatrixBase;
+template <typename Derived>
+class MatrixBase;
 }
 
 // Forward declarations for optional dt::Math vector support (include dtRtLogDtMath.hpp for the implementation)
@@ -43,20 +43,22 @@ namespace dt
 {
 namespace Math
 {
-    template<uint16_t t_row, typename t_type> class Vector;
-    template<typename t_type, uint16_t t_row> class Vector3;
-    template<typename t_type, uint16_t t_row> class Vector4;
-    template<typename t_type, uint16_t t_row> class Vector6;
-    template<typename t_type>                 class VectorX;
-}   // namespace Math
-}   // namespace dt
+template <uint16_t t_row, typename t_type> class Vector;
+template <typename t_type, uint16_t t_row> class Vector3;
+template <typename t_type, uint16_t t_row> class Vector4;
+template <typename t_type, uint16_t t_row> class Vector6;
+template <typename t_type> class VectorX;
+} // namespace Math
+} // namespace dt
 
-namespace dt {
-namespace Thread {
-    struct _threadInfo;
-    typedef struct _threadInfo ThreadInfo;
-}
-}
+namespace dt
+{
+namespace Thread
+{
+struct _threadInfo;
+typedef struct _threadInfo ThreadInfo;
+} // namespace Thread
+} // namespace dt
 
 namespace dt
 {
@@ -68,40 +70,42 @@ using LogLevel = spdlog::level::level_enum;
 
 typedef uint32_t LogPattern;
 
-class LogPatternFlag {
+class LogPatternFlag
+{
 public:
-    enum _flag {
-        none         = 0,
-        type         = 0x0001,
-        type_long    = 0x0002,
-        date         = 0x0010,
-        time         = 0x0020,
-        datetime     = 0x0040,
-        epoch        = 0x0080,
-        elapsed      = 0x0100,
-        name         = 0x0004,
+    enum _flag
+    {
+        none = 0,
+        type = 0x0001,
+        type_long = 0x0002,
+        date = 0x0010,
+        time = 0x0020,
+        datetime = 0x0040,
+        epoch = 0x0080,
+        elapsed = 0x0100,
+        name = 0x0004,
     };
 };
 namespace RtLogConstant
 {
-    inline constexpr size_t DEFAULT_MAX_SIZE    = 100 * 1024 * 1024;  // 100MB
-    inline constexpr size_t DEFAULT_MAX_FILES   = 0;    // unlimited
-    inline constexpr size_t INTERNAL_BUF_SIZE   = 65536;  // 64 KB internal buffer
-    inline constexpr size_t QUEUE_CAPACITY      = 1024;
-    inline constexpr size_t QUEUE_MSGLEN        = 1024;
-    // Maximum delay between log output bursts (nanoseconds)
-    inline constexpr long POLL_INTERVAL_NS      = 1'000'000L; // 1 ms
-    inline constexpr long FLUSH_INTERVAL_NS     = 20'000'000L;  // 20ms (50Hz)
-    inline constexpr long TUI_FLUSH_INTERVAL_NS = 40'000'000L;  // 40ms (25Hz)
-    // Thread info
-    inline constexpr size_t THREAD_STACK_SIZE   = 1024 * 1024; // 1MB
-    inline constexpr int THREAD_CPU_ID          = 2;  // default CPU core(#2)
-    inline constexpr int THREAD_PRIORITY        = 0;  // nonRt
-    // Visible prefix width of pattern "%^[%L][%H:%M:%S.%f]%$ %v":
-    // "[I]"=3 + "[HH:MM:SS.ffffff]"=17 + " "=1 = 21 chars
-    inline constexpr size_t DEFAULT_CONT_INDENT = 21;
-    inline constexpr size_t MAX_NAMED_LOGGERS   = 16;  // max number of named logger to create
-}   // namespace RtLogConstant
+inline constexpr size_t DEFAULT_MAX_SIZE = 100 * 1024 * 1024; // 100MB
+inline constexpr size_t DEFAULT_MAX_FILES = 0;                // unlimited
+inline constexpr size_t INTERNAL_BUF_SIZE = 65536;            // 64 KB internal buffer
+inline constexpr size_t QUEUE_CAPACITY = 1024;
+inline constexpr size_t QUEUE_MSGLEN = 1024;
+// Maximum delay between log output bursts (nanoseconds)
+inline constexpr long POLL_INTERVAL_NS = 1'000'000L;       // 1 ms
+inline constexpr long FLUSH_INTERVAL_NS = 20'000'000L;     // 20ms (50Hz)
+inline constexpr long TUI_FLUSH_INTERVAL_NS = 40'000'000L; // 40ms (25Hz)
+// Thread info
+inline constexpr size_t THREAD_STACK_SIZE = 1024 * 1024; // 1MB
+inline constexpr int THREAD_CPU_ID = 2;                  // default CPU core(#2)
+inline constexpr int THREAD_PRIORITY = 0;                // nonRt
+// Visible prefix width of pattern "%^[%L][%H:%M:%S.%f]%$ %v":
+// "[I]"=3 + "[HH:MM:SS.ffffff]"=17 + " "=1 = 21 chars
+inline constexpr size_t DEFAULT_CONT_INDENT = 21;
+inline constexpr size_t MAX_NAMED_LOGGERS = 16; // max number of named logger to create
+} // namespace RtLogConstant
 
 // Colored stdout sink using a single write() syscall per message.
 //
@@ -117,13 +121,20 @@ inline const char *SinkColorFor(spdlog::level::level_enum lvl) noexcept
 {
     switch (lvl)
     {
-        case spdlog::level::trace:    return "\033[37m";
-        case spdlog::level::debug:    return "\033[36m";
-        case spdlog::level::info:     return "\033[32m";
-        case spdlog::level::warn:     return "\033[33m\033[1m";
-        case spdlog::level::err:      return "\033[31m\033[1m";
-        case spdlog::level::critical: return "\033[1m\033[41m";
-        default:                      return "";
+    case spdlog::level::trace:
+        return "\033[37m";
+    case spdlog::level::debug:
+        return "\033[36m";
+    case spdlog::level::info:
+        return "\033[32m";
+    case spdlog::level::warn:
+        return "\033[33m\033[1m";
+    case spdlog::level::err:
+        return "\033[31m\033[1m";
+    case spdlog::level::critical:
+        return "\033[1m\033[41m";
+    default:
+        return "";
     }
 }
 
@@ -141,7 +152,7 @@ inline const char *SinkColorFor(spdlog::level::level_enum lvl) noexcept
 // Two aliases:
 //   ColorStdoutSink   — null_mutex, drain thread (single consumer, no contention)
 //   ColorStdoutSinkMt — std::mutex, main logger (may be called from multiple threads)
-template<typename Mutex>
+template <typename Mutex>
 class ColorStdoutSinkT final : public spdlog::sinks::base_sink<Mutex>
 {
     using Base = spdlog::sinks::base_sink<Mutex>;
@@ -157,7 +168,7 @@ public:
         m_stdout_fd = ::open("/proc/self/fd/1", O_WRONLY | O_APPEND | O_NONBLOCK | O_CLOEXEC);
         if (m_stdout_fd < 0)
         {
-            m_stdout_fd = STDOUT_FILENO;  // /proc unavailable: fall back to blocking writes
+            m_stdout_fd = STDOUT_FILENO; // /proc unavailable: fall back to blocking writes
         }
     }
 
@@ -182,7 +193,7 @@ public:
         }
     }
 
-    ColorStdoutSinkT(const ColorStdoutSinkT &)            = delete;
+    ColorStdoutSinkT(const ColorStdoutSinkT &) = delete;
     ColorStdoutSinkT &operator=(const ColorStdoutSinkT &) = delete;
 
 protected:
@@ -191,7 +202,7 @@ protected:
         // Reset before formatting so the formatter's %^ / %$ handlers always
         // write fresh values (mirrors what ansicolor_sink does in log()).
         msg.color_range_start = 0;
-        msg.color_range_end   = 0;
+        msg.color_range_end = 0;
 
         spdlog::memory_buf_t buf;
         Base::formatter_->format(msg, buf);
@@ -206,7 +217,8 @@ protected:
             AppendData(reset_color, std::strlen(reset_color));
             AppendData(buf.data() + msg.color_range_end, buf.size() - msg.color_range_end);
         }
-        else {
+        else
+        {
             AppendData(buf.data(), buf.size());
         }
     }
@@ -222,7 +234,7 @@ private:
     int m_stdout_fd{-1};
 
 private:
-    void AppendData(const char* data, size_t len) noexcept
+    void AppendData(const char *data, size_t len) noexcept
     {
         if (len == 0)
         {
@@ -234,7 +246,7 @@ private:
         if (len >= RtLogConstant::INTERNAL_BUF_SIZE)
         {
             data += len - (RtLogConstant::INTERNAL_BUF_SIZE - 1);
-            len   = RtLogConstant::INTERNAL_BUF_SIZE - 1;
+            len = RtLogConstant::INTERNAL_BUF_SIZE - 1;
         }
 
         // Make room: flush, then slide out oldest retained bytes when EAGAIN kept data.
@@ -275,7 +287,7 @@ private:
                 {
                     continue;
                 }
-                break;  // EAGAIN / EWOULDBLOCK: retry remaining bytes on next flush
+                break; // EAGAIN / EWOULDBLOCK: retry remaining bytes on next flush
             }
 
             if (n == 0)
@@ -304,7 +316,7 @@ private:
     }
 };
 
-using ColorStdoutSink   = ColorStdoutSinkT<spdlog::details::null_mutex>;
+using ColorStdoutSink = ColorStdoutSinkT<spdlog::details::null_mutex>;
 using ColorStdoutSinkMt = ColorStdoutSinkT<std::mutex>;
 
 // ColorSyslogSinkT — syslog sink for use when fileBasename == "_SYSLOG_"
@@ -316,7 +328,7 @@ using ColorStdoutSinkMt = ColorStdoutSinkT<std::mutex>;
 // Two aliases:
 //   ColorSyslogSink   — null_mutex, drain thread
 //   ColorSyslogSinkMt — std::mutex, multi-threaded usage
-template<typename Mutex>
+template <typename Mutex>
 class ColorSyslogSinkT final : public spdlog::sinks::base_sink<Mutex>
 {
     using Base = spdlog::sinks::base_sink<Mutex>;
@@ -333,7 +345,7 @@ public:
         closelog();
     }
 
-    ColorSyslogSinkT(const ColorSyslogSinkT &)            = delete;
+    ColorSyslogSinkT(const ColorSyslogSinkT &) = delete;
     ColorSyslogSinkT &operator=(const ColorSyslogSinkT &) = delete;
 
 protected:
@@ -360,40 +372,47 @@ private:
     {
         switch (lvl)
         {
-            case spdlog::level::trace:    return LOG_DEBUG;
-            case spdlog::level::debug:    return LOG_DEBUG;
-            case spdlog::level::info:     return LOG_INFO;
-            case spdlog::level::warn:     return LOG_WARNING;
-            case spdlog::level::err:      return LOG_ERR;
-            case spdlog::level::critical: return LOG_CRIT;
-            default:                      return LOG_INFO;
+        case spdlog::level::trace:
+            return LOG_DEBUG;
+        case spdlog::level::debug:
+            return LOG_DEBUG;
+        case spdlog::level::info:
+            return LOG_INFO;
+        case spdlog::level::warn:
+            return LOG_WARNING;
+        case spdlog::level::err:
+            return LOG_ERR;
+        case spdlog::level::critical:
+            return LOG_CRIT;
+        default:
+            return LOG_INFO;
         }
     }
 };
 
-using ColorSyslogSink   = ColorSyslogSinkT<spdlog::details::null_mutex>;
+using ColorSyslogSink = ColorSyslogSinkT<spdlog::details::null_mutex>;
 using ColorSyslogSinkMt = ColorSyslogSinkT<std::mutex>;
 
 // TUI Sink: Routes spdlog messages to RtTui instead of stdout
 // This sink is used when TUI mode is enabled (enableTui: true in config.yaml)
 // Messages are sent to TUI's log ring buffer for display in Area 2
-template<typename Mutex>
+template <typename Mutex>
 class TuiSinkT final : public spdlog::sinks::base_sink<Mutex>
 {
     using Base = spdlog::sinks::base_sink<Mutex>;
 
 public:
-    explicit TuiSinkT(std::shared_ptr<Log::RtTui> tui) : m_tui(tui) {}
+    explicit TuiSinkT(std::shared_ptr<Log::RtTui> tui) : m_tui(std::move(tui)) {}
 
 protected:
-    void sink_it_(const spdlog::details::log_msg& msg) override;
+    void sink_it_(const spdlog::details::log_msg &msg) override;
     void flush_() override {}
 
 private:
     std::shared_ptr<Log::RtTui> m_tui;
 };
 
-using TuiSink   = TuiSinkT<spdlog::details::null_mutex>;
+using TuiSink = TuiSinkT<spdlog::details::null_mutex>;
 using TuiSinkMt = TuiSinkT<std::mutex>;
 
 // File sink using buffered writes with periodic flush and rotation support.
@@ -414,15 +433,15 @@ using TuiSinkMt = TuiSinkT<std::mutex>;
 // Two aliases:
 //   BasicFileSink   — null_mutex, single-threaded usage
 //   BasicFileSinkMt — std::mutex, multi-threaded usage
-template<typename Mutex>
+template <typename Mutex>
 class BasicFileSinkT final : public spdlog::sinks::base_sink<Mutex>
 {
     using Base = spdlog::sinks::base_sink<Mutex>;
 
 public:
-    explicit BasicFileSinkT(const std::string& filename, size_t max_size, size_t max_files, bool truncate = false)
+    explicit BasicFileSinkT(std::string filename, size_t max_size, size_t max_files, bool truncate = false)
         : m_fd(-1),
-          m_baseFilename(filename),
+          m_baseFilename(std::move(filename)),
           m_bufPos(0),
           m_currentSize(0),
           m_maxSize(max_size),
@@ -432,7 +451,7 @@ public:
         {
             InitRotatedCount();
         }
-    
+
         OpenFile(truncate);
     }
 
@@ -457,7 +476,7 @@ public:
     }
 
 protected:
-    void sink_it_(const spdlog::details::log_msg& msg) override
+    void sink_it_(const spdlog::details::log_msg &msg) override
     {
         if (m_fd < 0)
         {
@@ -521,7 +540,7 @@ private:
     size_t m_currentSize;
     size_t m_maxSize;
     size_t m_maxFiles;
-    size_t m_rotatedCount;   // cached number of rotated files currently on disk (m_maxFiles==0 mode only)
+    size_t m_rotatedCount; // cached number of rotated files currently on disk (m_maxFiles==0 mode only)
 
 private:
     void OpenFile(bool truncate) noexcept
@@ -552,7 +571,7 @@ private:
         {
             static const char kOpenErr[] = "[RtLog] failed to open log file\n";
             ssize_t n = ::write(STDERR_FILENO, kOpenErr, sizeof(kOpenErr) - 1);
-            if (n < 0) {}   // NOP: write error is occurred but it don't needed to be reported
+            if (n < 0) {} // NOP: write error is occurred but it don't needed to be reported
         }
     }
 
@@ -571,13 +590,13 @@ private:
             {
                 if (errno == EINTR)
                 {
-                    continue;  // Interrupted by signal - retry
+                    continue; // Interrupted by signal - retry
                 }
                 // Other error: discard buffer to avoid blocking.
                 // Notify via stderr (safe from noexcept, no allocation).
                 static const char kWriteErr[] = "[RtLog] file write error, log data lost\n";
                 ssize_t n = ::write(STDERR_FILENO, kWriteErr, sizeof(kWriteErr) - 1);
-                if (n < 0) {}   // NOP: write error is occurred but it don't needed to be reported
+                if (n < 0) {} // NOP: write error is occurred but it don't needed to be reported
                 break;
             }
             else if (written == 0)
@@ -585,7 +604,7 @@ private:
                 // Disk full or quota exceeded - discard buffer
                 static const char kDiskFull[] = "[RtLog] disk full, log data lost\n";
                 ssize_t n = ::write(STDERR_FILENO, kDiskFull, sizeof(kDiskFull) - 1);
-                if (n < 0) {}   // NOP: write error is occurred but it don't needed to be reported
+                if (n < 0) {} // NOP: write error is occurred but it don't needed to be reported
                 break;
             }
 
@@ -675,10 +694,11 @@ private:
     }
 };
 
-using BasicFileSink   = BasicFileSinkT<spdlog::details::null_mutex>;
+using BasicFileSink = BasicFileSinkT<spdlog::details::null_mutex>;
 using BasicFileSinkMt = BasicFileSinkT<std::mutex>;
 
-class RtLog {
+class RtLog
+{
 public:
     // Increased capacity from 256 to 2048 to handle high-frequency burst logging
     // if system generates total message per ~3400 msg/sec
@@ -695,16 +715,19 @@ public:
         static TimeBase Capture() noexcept
         {
             TimeBase tb{};
-            struct timespec tw{}, tm{};
-            clock_gettime(CLOCK_REALTIME, &tw);
-            clock_gettime(CLOCK_MONOTONIC, &tm);  // must match MonoNow_ns()
+            struct timespec tw
+            {
+            }, tm{};
+            (void)clock_gettime(CLOCK_REALTIME, &tw);
+            (void)clock_gettime(CLOCK_MONOTONIC, &tm); // must match MonoNow_ns()
             tb.wall_ns = static_cast<int64_t>(tw.tv_sec) * 1'000'000'000LL + tw.tv_nsec;
             tb.monotonic_ns = static_cast<int64_t>(tm.tv_sec) * 1'000'000'000LL + tm.tv_nsec;
             return tb;
         }
 
         // convert monotonic to wall clock
-        int64_t ToWall_ns(int64_t mono_ns) const noexcept {
+        int64_t ToWall_ns(int64_t mono_ns) const noexcept
+        {
             return wall_ns + (mono_ns - monotonic_ns);
         }
     };
@@ -769,7 +792,7 @@ public:
      * 주의: spdlog 원시 패턴 문자열을 직접 사용하려면
      *       SetLogPattern(const std::string &raw_pattern) 오버로드를 사용하세요.
      */
-    static void SetLogPattern(LogPattern pattern = LogPatternFlag::type|LogPatternFlag::time, const std::string &delimiter = "|");
+    static void SetLogPattern(LogPattern pattern = LogPatternFlag::type | LogPatternFlag::time, const std::string &delimiter = "|");
     static void SetLogPattern(const std::string &logger_name, LogPattern pattern, const std::string &delimiter = "|");
 
     /**
@@ -779,15 +802,12 @@ public:
     static void SetLogPattern(const std::string &raw_pattern);
     static void SetLogPattern(const std::string &logger_name, const std::string &raw_pattern);
 
-    // Returns the TUI instance (nullptr when TUI is disabled)
-    std::shared_ptr<Log::RtTui> GetTui() const noexcept;
-
     // Get the latest pending key from TUI (non-blocking, returns 0 if no key)
     char GetPendingKey() const noexcept;
 
     // TUI Area 1 helpers — RT-safe no-ops when TUI is disabled
     // layoutIdx: 0 ~ MAX_LAYOUTS-1  groupIdx: 0 ~ TUI_MAX_GROUPS-1  rowIdx: 0 ~ TUI_MAX_ROWS_PER_GROUP-1
-    template<typename... Args>
+    template <typename... Args>
     void TuiSetRow(int layoutIdx, int groupIdx, int rowIdx, const char *label, const char *format, Args... args) noexcept
     {
         if (m_tui)
@@ -796,7 +816,7 @@ public:
         }
     }
 
-    template<typename... Cols>
+    template <typename... Cols>
     void TuiSetRowCols(int layoutIdx, int groupIdx, int rowIdx, const char *label, Cols &&...cols) noexcept
     {
         if (m_tui)
@@ -805,7 +825,7 @@ public:
         }
     }
 
-    template<typename... Args>
+    template <typename... Args>
     void TuiSetGroup(int layoutIdx, int groupIdx, const char *label, Args... args) noexcept
     {
         if (m_tui)
@@ -865,7 +885,7 @@ public:
     //   - Time shown is UTC (avoids localtime_r() which may malloc/lock).
     static void LogRaw(LogLevel lvl, const char *fmt, ...) noexcept __attribute__((format(printf, 2, 3)));
 
-    template<typename... Args>
+    template <typename... Args>
     void LogRt(LogLevel lvl, const char *format, Args... args) noexcept
     {
         if (!m_initialized.load(std::memory_order_acquire))
@@ -883,10 +903,10 @@ public:
         Enqueue(entry);
     }
 
-    void LogRtV(LogLevel lvl, const char* format, va_list args) noexcept;
+    void LogRtV(LogLevel lvl, const char *format, va_list args) noexcept;
 
-    template<typename... Args>
-    void LogRtFmt(LogLevel lvl, fmt::format_string<Args...> fmt_str, Args&&... args) noexcept
+    template <typename... Args>
+    void LogRtFmt(LogLevel lvl, fmt::format_string<Args...> fmt_str, Args &&...args) noexcept
     {
         if (!m_initialized.load(std::memory_order_acquire))
         {
@@ -899,20 +919,20 @@ public:
         }
 
         Entry entry;
-        entry.level        = lvl;
+        entry.level = lvl;
         entry.timeStamp_ns = MonoNow_ns();
         entry.loggerName[0] = '\0';
         try
         {
             static constexpr size_t cap = QueueType::MsgLen() - 1;
-            auto result      = fmt::format_to_n(entry.msg, cap, fmt_str, std::forward<Args>(args)...);
-            size_t sz        = result.size < cap ? result.size : cap;
-            entry.msg[sz]    = '\0';
-            entry.msgLen    = sz;
+            auto result = fmt::format_to_n(entry.msg, cap, fmt_str, std::forward<Args>(args)...);
+            size_t sz = result.size < cap ? result.size : cap;
+            entry.msg[sz] = '\0';
+            entry.msgLen = sz;
         }
         catch (...)
         {
-            entry.msg[0]  = '\0';
+            entry.msg[0] = '\0';
             entry.msgLen = 0;
         }
 
@@ -920,7 +940,7 @@ public:
     }
 
     // Named logger path — called from LOG_U() destructor. Processed by the drain thread via the RT queue.
-    template<typename... Args>
+    template <typename... Args>
     void LogRtNamed(const char *loggerName, LogLevel lvl, const char *format, Args... args) noexcept
     {
         if (!m_initialized.load(std::memory_order_acquire))
@@ -942,8 +962,8 @@ public:
 
     void LogRtNamedV(const char *loggerName, LogLevel lvl, const char *format, va_list args) noexcept;
 
-    template<typename... Args>
-    void LogRtNamedFmt(const char *loggerName, LogLevel lvl, fmt::format_string<Args...> fmt_str, Args&&... args) noexcept
+    template <typename... Args>
+    void LogRtNamedFmt(const char *loggerName, LogLevel lvl, fmt::format_string<Args...> fmt_str, Args &&...args) noexcept
     {
         if (!m_initialized.load(std::memory_order_acquire))
         {
@@ -956,22 +976,22 @@ public:
         }
 
         Entry entry;
-        entry.level        = lvl;
+        entry.level = lvl;
         entry.timeStamp_ns = MonoNow_ns();
         strncpy(entry.loggerName, loggerName, sizeof(entry.loggerName) - 1);
         entry.loggerName[sizeof(entry.loggerName) - 1] = '\0';
         try
         {
             static constexpr size_t cap = QueueType::MsgLen() - 1;
-            auto result   = fmt::format_to_n(entry.msg, cap, fmt_str, std::forward<Args>(args)...);
-            size_t sz     = result.size < cap ? result.size : cap;
+            auto result = fmt::format_to_n(entry.msg, cap, fmt_str, std::forward<Args>(args)...);
+            size_t sz = result.size < cap ? result.size : cap;
             entry.msg[sz] = '\0';
-            entry.msgLen  = sz;
+            entry.msgLen = sz;
         }
         catch (...)
         {
-            entry.msg[0]  = '\0';
-            entry.msgLen  = 0;
+            entry.msg[0] = '\0';
+            entry.msgLen = 0;
         }
         Enqueue(entry);
     }
@@ -989,10 +1009,10 @@ public:
     // Get queue statistics
     struct QueueStats
     {
-        size_t current_size;      // Current number of messages in queue
-        size_t capacity;          // Maximum queue capacity
-        size_t utilization_pct;   // Utilization percentage (0-100)
-        uint64_t total_drops;     // Total number of dropped messages
+        size_t current_size;    // Current number of messages in queue
+        size_t capacity;        // Maximum queue capacity
+        size_t utilization_pct; // Utilization percentage (0-100)
+        uint64_t total_drops;   // Total number of dropped messages
     };
 
     QueueStats GetQueueStats() const noexcept;
@@ -1005,17 +1025,17 @@ public:
         LogRtStream(LogLevel lvl) noexcept;
 
         // prevent copy and move
-        LogRtStream(const LogRtStream &)            = delete;
+        LogRtStream(const LogRtStream &) = delete;
         LogRtStream &operator=(const LogRtStream &) = delete;
-        LogRtStream(LogRtStream &&)                 = delete;
-        LogRtStream &operator=(LogRtStream &&)      = delete;
+        LogRtStream(LogRtStream &&) = delete;
+        LogRtStream &operator=(LogRtStream &&) = delete;
 
         ~LogRtStream() noexcept;
 
-        template<typename T, typename = std::enable_if_t<
-            std::is_arithmetic<T>::value ||
-            std::is_pointer<T>::value ||
-            std::is_enum<T>::value>>
+        template <typename T, typename = std::enable_if_t<
+                                  std::is_arithmetic<T>::value ||
+                                  std::is_pointer<T>::value ||
+                                  std::is_enum<T>::value>>
         LogRtStream &operator<<(T value) noexcept;
 
         template <typename T>
@@ -1023,20 +1043,20 @@ public:
 
         // Eigen dense vector/matrix support — implementation in dtRtLogEigen.hpp
         // Include dtRtLogEigen.hpp (not this header) in files that use Eigen types.
-        template<typename Derived>
+        template <typename Derived>
         LogRtStream &operator<<(const Eigen::MatrixBase<Derived> &vec) noexcept;
 
         // dt::Math vector support — implementation in dtRtLogDtMath.hpp
         // Include dtRtLogDtMath.hpp (not this header) in files that use dt::Math vectors.
-        template<uint16_t N, typename T>
+        template <uint16_t N, typename T>
         LogRtStream &operator<<(const Math::Vector<N, T> &vec) noexcept;
-        template<typename T, uint16_t N>
+        template <typename T, uint16_t N>
         LogRtStream &operator<<(const Math::Vector3<T, N> &vec) noexcept;
-        template<typename T, uint16_t N>
+        template <typename T, uint16_t N>
         LogRtStream &operator<<(const Math::Vector4<T, N> &vec) noexcept;
-        template<typename T, uint16_t N>
+        template <typename T, uint16_t N>
         LogRtStream &operator<<(const Math::Vector6<T, N> &vec) noexcept;
-        template<typename T>
+        template <typename T>
         LogRtStream &operator<<(const Math::VectorX<T> &vec) noexcept;
 
         LogRtStream &operator<<(const char *str) noexcept;
@@ -1053,8 +1073,9 @@ public:
         // fmt-style format() — formats directly into the queue Entry, no intermediate buffer.
         // Single format pass (same cost as LOG_PRINTF).
         // dt::Math::Vector / Eigen types have no fmt::formatter: use operator<< instead.
-        template<typename... Args>
-        LogRtStream &format(fmt::format_string<Args...> fmtStr, Args&&... args) noexcept {
+        template <typename... Args>
+        LogRtStream &format(fmt::format_string<Args...> fmtStr, Args &&...args) noexcept
+        {
             if (!m_active)
             {
                 return *this;
@@ -1065,14 +1086,14 @@ public:
         }
 
     private:
+        size_t m_pos;
         LogLevel m_logLevel;
+        int m_width{0};
         bool m_active;
         bool m_submitted{false};
-        size_t m_pos;
-        char m_buf[BUF_LEN];
         bool m_hexMode{false};
-        int  m_width{0};
         char m_fillChar{' '};
+        char m_buf[BUF_LEN];
 
     private:
         void Append(const char *src, size_t len) noexcept;
@@ -1092,7 +1113,7 @@ public:
             int written = 0;
             if constexpr (std::is_pointer_v<T>)
             {
-                written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%p", static_cast<const void*>(value));
+                written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%p", static_cast<const void *>(value));
             }
             else if constexpr (std::is_enum_v<T>)
             {
@@ -1153,25 +1174,25 @@ public:
     class [[nodiscard]] NamedLogRtStream
     {
     public:
-        static constexpr size_t BUF_LEN      = QueueType::MsgLen();
+        static constexpr size_t BUF_LEN = QueueType::MsgLen();
         static constexpr size_t NAME_BUF_LEN = 64;
 
         explicit NamedLogRtStream(const char *logName, LogLevel lvl) noexcept;
 
-        NamedLogRtStream(const NamedLogRtStream &)            = delete;
+        NamedLogRtStream(const NamedLogRtStream &) = delete;
         NamedLogRtStream &operator=(const NamedLogRtStream &) = delete;
-        NamedLogRtStream(NamedLogRtStream &&)                 = delete;
-        NamedLogRtStream &operator=(NamedLogRtStream &&)      = delete;
+        NamedLogRtStream(NamedLogRtStream &&) = delete;
+        NamedLogRtStream &operator=(NamedLogRtStream &&) = delete;
 
         ~NamedLogRtStream() noexcept;
 
-        template<typename T, typename = std::enable_if_t<
-            std::is_arithmetic<T>::value ||
-            std::is_pointer<T>::value ||
-            std::is_enum<T>::value>>
+        template <typename T, typename = std::enable_if_t<
+                                  std::is_arithmetic<T>::value ||
+                                  std::is_pointer<T>::value ||
+                                  std::is_enum<T>::value>>
         NamedLogRtStream &operator<<(T value) noexcept;
 
-        template<typename T>
+        template <typename T>
         NamedLogRtStream &operator<<(const std::vector<T> &value) noexcept;
 
         NamedLogRtStream &operator<<(const char *str) noexcept;
@@ -1185,8 +1206,8 @@ public:
         NamedLogRtStream &printf(const char *fmt, ...) noexcept __attribute__((format(printf, 2, 3)));
 
         // fmt-style: RT 큐를 통해 처리 (RT-safe)
-        template<typename... Args>
-        NamedLogRtStream &format(fmt::format_string<Args...> fmtStr, Args&&... args) noexcept
+        template <typename... Args>
+        NamedLogRtStream &format(fmt::format_string<Args...> fmtStr, Args &&...args) noexcept
         {
             if (!m_active)
             {
@@ -1198,20 +1219,20 @@ public:
         }
 
     private:
+        size_t m_pos;
         LogLevel m_logLevel;
-        bool     m_active;
-        bool     m_submitted;
-        size_t   m_pos;
-        char     m_logName[NAME_BUF_LEN];
-        char     m_buf[BUF_LEN];
-        bool     m_hexMode{false};
-        int      m_width{0};
-        char     m_fillChar{' '};
+        int m_width{0};
+        bool m_active;
+        bool m_submitted;
+        bool m_hexMode{false};
+        char m_fillChar{' '};
+        char m_logName[NAME_BUF_LEN];
+        char m_buf[BUF_LEN];
 
     private:
         void Append(const char *src, size_t len) noexcept;
 
-        template<typename T>
+        template <typename T>
         bool FormatElement(T value) noexcept
         {
             if (m_pos + 10 >= BUF_LEN)
@@ -1220,18 +1241,30 @@ public:
             }
             int written = 0;
             if constexpr (std::is_pointer_v<T>)
-                written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%p", static_cast<const void*>(value));
+            {
+                written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%p", static_cast<const void *>(value));
+            }
             else if constexpr (std::is_enum_v<T>)
+            {
                 written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%lld",
-                              static_cast<long long>(static_cast<std::underlying_type_t<T>>(value)));
+                                        static_cast<long long>(static_cast<std::underlying_type_t<T>>(value)));
+            }
             else if constexpr (std::is_same_v<T, bool>)
+            {
                 written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%s", value ? "true" : "false");
+            }
             else if constexpr (std::is_floating_point_v<T>)
+            {
                 written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%.6f", static_cast<double>(value));
+            }
             else if constexpr (std::is_signed_v<T>)
+            {
                 written = FormatIntState(static_cast<long long>(value), true);
+            }
             else
+            {
                 written = FormatIntState(static_cast<long long>(static_cast<unsigned long long>(value)), false);
+            }
 
             if (written < 0 || written >= static_cast<int>(BUF_LEN - m_pos))
             {
@@ -1268,20 +1301,20 @@ public:
 
         explicit LogRtContStream(LogLevel lvl) noexcept;
 
-        LogRtContStream(const LogRtContStream &)            = delete;
+        LogRtContStream(const LogRtContStream &) = delete;
         LogRtContStream &operator=(const LogRtContStream &) = delete;
-        LogRtContStream(LogRtContStream &&)                 = delete;
-        LogRtContStream &operator=(LogRtContStream &&)      = delete;
+        LogRtContStream(LogRtContStream &&) = delete;
+        LogRtContStream &operator=(LogRtContStream &&) = delete;
 
         ~LogRtContStream() noexcept;
 
-        template<typename T, typename = std::enable_if_t<
-            std::is_arithmetic<T>::value ||
-            std::is_pointer<T>::value ||
-            std::is_enum<T>::value>>
+        template <typename T, typename = std::enable_if_t<
+                                  std::is_arithmetic<T>::value ||
+                                  std::is_pointer<T>::value ||
+                                  std::is_enum<T>::value>>
         LogRtContStream &operator<<(T value) noexcept;
 
-        template<typename T>
+        template <typename T>
         LogRtContStream &operator<<(const std::vector<T> &value) noexcept;
 
         LogRtContStream &operator<<(const char *str) noexcept;
@@ -1294,38 +1327,59 @@ public:
         LogRtContStream &printf(const char *fmt, ...) noexcept __attribute__((format(printf, 2, 3)));
 
     private:
+        size_t m_pos;
         LogLevel m_logLevel;
-        bool     m_active;
-        size_t   m_pos;
-        char     m_buf[BUF_LEN];
-        bool     m_hexMode{false};
-        int      m_width{0};
-        char     m_fillChar{' '};
+        int m_width{0};
+        bool m_active;
+        bool m_hexMode{false};
+        char m_fillChar{' '};
+        char m_buf[BUF_LEN];
 
     private:
         void Append(const char *src, size_t len) noexcept;
 
-        template<typename T>
+        template <typename T>
         bool FormatElement(T value) noexcept
         {
-            if (m_pos + 10 >= BUF_LEN) return false;
+            if (m_pos + 10 >= BUF_LEN)
+            {
+                return false;
+            }
             int written = 0;
             if constexpr (std::is_pointer_v<T>)
-                written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%p", static_cast<const void*>(value));
+            {
+                written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%p", static_cast<const void *>(value));
+            }
             else if constexpr (std::is_enum_v<T>)
+            {
                 written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%lld",
-                              static_cast<long long>(static_cast<std::underlying_type_t<T>>(value)));
+                                        static_cast<long long>(static_cast<std::underlying_type_t<T>>(value)));
+            }
             else if constexpr (std::is_same_v<T, bool>)
+            {
                 written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%s", value ? "true" : "false");
+            }
             else if constexpr (std::is_floating_point_v<T>)
+            {
                 written = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, "%.6f", static_cast<double>(value));
+            }
             else if constexpr (std::is_signed_v<T>)
+            {
                 written = FormatIntState(static_cast<long long>(value), true);
+            }
             else
+            {
                 written = FormatIntState(static_cast<long long>(static_cast<unsigned long long>(value)), false);
-            if (written < 0 || written >= static_cast<int>(BUF_LEN - m_pos)) return false;
+            }
+            if (written < 0 || written >= static_cast<int>(BUF_LEN - m_pos))
+            {
+                return false;
+            }
             m_pos += written;
-            if (m_pos < BUF_LEN) m_buf[m_pos] = '\0';
+            if (m_pos < BUF_LEN)
+            {
+                m_buf[m_pos] = '\0';
+            }
             return true;
         }
 
@@ -1336,46 +1390,47 @@ public:
     };
 
 private:
-    std::shared_ptr<spdlog::logger>  m_logger;
-    std::shared_ptr<Log::RtTui>      m_tui;   // TUI instance (if enabled)
-    int64_t                          m_tuiLastRender_ns{0};  // last TUI render timestamp (25 Hz rate-limiter)
-    int64_t                          m_lastFlush_ns{0};        // last spdlog flush timestamp (100 ms rate-limiter)
-    QueueType                        m_queue;
-    TimeBase                         m_timebase;
-    std::atomic<bool>                m_initialized;
-    std::atomic<int>                 m_level;
-    std::atomic<uint64_t>            m_dropCount;
-    std::atomic<uint64_t>            m_syncSeq;  // Sync() 요청 시퀀스: 호출 시 증가
-    std::atomic<uint64_t>            m_syncAck;  // drain 스레드가 DrainAll() 완료 후 갱신
-    std::atomic<bool>                m_logThreadRun;
+    std::shared_ptr<spdlog::logger> m_logger;
+    std::shared_ptr<Log::RtTui> m_tui; // TUI instance (if enabled)
+    int64_t m_tuiLastRender_ns{0};     // last TUI render timestamp (25 Hz rate-limiter)
+    int64_t m_lastFlush_ns{0};         // last spdlog flush timestamp (100 ms rate-limiter)
+    QueueType m_queue;
+    TimeBase m_timebase;
+    std::atomic<bool> m_initialized;
+    std::atomic<int> m_level{static_cast<int>(LogLevel::trace)};
+    std::atomic<uint64_t> m_dropCount{0};
+    std::atomic<uint64_t> m_syncSeq{0}; // Sync() 요청 시퀀스: 호출 시 증가
+    std::atomic<uint64_t> m_syncAck{0}; // drain 스레드가 DrainAll() 완료 후 갱신
+    std::atomic<bool> m_logThreadRun{false};
     struct ThreadInfo_Impl;
     std::unique_ptr<ThreadInfo_Impl> m_logThreadInfo;
 
     // LOG_CONT buffering — drain thread only, no locking needed
-    static constexpr char            CONT_ENTRY_MARKER = '\x01';
-    static constexpr size_t          CONT_BUF_SIZE     = RtLogConstant::QUEUE_MSGLEN * 4;
-    char                             m_contBuf[CONT_BUF_SIZE];
-    size_t                           m_contBufLen{0};
-    spdlog::level::level_enum        m_contLevel{spdlog::level::info};
-    std::string                      m_patternStr;  // current spdlog pattern, restored after %v switch
+    static constexpr char CONT_ENTRY_MARKER = '\x01';
+    static constexpr size_t CONT_BUF_SIZE = RtLogConstant::QUEUE_MSGLEN * 4;
+    char m_contBuf[CONT_BUF_SIZE]{};
+    size_t m_contBufLen{0};
+    spdlog::level::level_enum m_contLevel{spdlog::level::info};
+    std::string m_patternStr{"%^[%L][%H:%M:%S.%f]%$ %v"}; // current spdlog pattern, restored after %v switch
 
     // Named logger level array for RT-safe per-logger level filtering
-    struct NamedLevel {
-        char             name[64]{};
+    struct NamedLevel
+    {
+        char name[64]{};
         std::atomic<int> level{};
     };
     std::array<NamedLevel, RtLogConstant::MAX_NAMED_LOGGERS> m_namedLevels{};
-    std::atomic<size_t>              m_namedLevelCount{0};
+    std::atomic<size_t> m_namedLevelCount{0};
 
 private:
     RtLog() noexcept;
     ~RtLog();
 
     // prevent copy and move
-    RtLog(const RtLog &)            = delete;
+    RtLog(const RtLog &) = delete;
     RtLog &operator=(const RtLog &) = delete;
-    RtLog(RtLog &&)                 = delete;
-    RtLog &operator=(RtLog &&)      = delete;
+    RtLog(RtLog &&) = delete;
+    RtLog &operator=(RtLog &&) = delete;
 
     void Poll() noexcept;
     void FlushEntry(const Entry &entry) noexcept;
@@ -1410,18 +1465,18 @@ private:
         // CLOCK_MONOTONIC is intercepted by Xenomai POSIX skin and runs in primary
         // mode. CLOCK_MONOTONIC_RAW is a Linux-only clock that falls through to the
         // Linux kernel, triggering a primary -> secondary mode switch on every call.
-        clock_gettime(CLOCK_MONOTONIC, &ts);
+        (void)clock_gettime(CLOCK_MONOTONIC, &ts);
         return (static_cast<int64_t>(ts.tv_sec) * 1'000'000'000LL + static_cast<int64_t>(ts.tv_nsec));
     }
 
     std::string AnnotateFilenameDatetime(const std::string &fileBasename);
     std::tuple<std::string, std::string> SplitByDirectory(const std::string &fname);
     bool EnsureDirectoryExistes(const std::string &dname, std::error_code &ec);
-};  // class RtLog
+}; // class RtLog
 
-};  // namespace Log
+}; // namespace Log
 
-};  // namespace dt
+}; // namespace dt
 
 // LOG_RT(level): returns a LogRtStream temporary — identical usage to dtLog's LOG(level).
 //   LOG_RT(info) << "msg: " << val;
@@ -1492,7 +1547,7 @@ private:
 // Per-column row update — TUI_COL("fmt", value) per column, types can differ
 // Example: TUI_SET_ROW_COLS(0, grp, row, "R1",
 //              TUI_COL("0x%04X", status), TUI_COL("%+8.1f", pos), TUI_COL("%+8d", tpu))
-#define TUI_COL(fmt, val)   dt::Log::RtTui::TuiCol(fmt, val)
+#define TUI_COL(fmt, val) dt::Log::RtTui::TuiCol(fmt, val)
 
 #define TUI_SET_ROW_COLS(layout, grp, row, label, ...) \
     dt::Log::RtLog::Instance().TuiSetRowCols(layout, grp, row, label, ##__VA_ARGS__)
@@ -1508,16 +1563,18 @@ private:
     dt::Log::RtLog::Instance().TuiSetTextRowFmt(layout, grp, row, label, fmt, ##__VA_ARGS__)
 
 // Keyboard input from TUI (non-blocking, returns 0 if none)
-#define TUI_GET_PENDING_KEY()   dt::Log::RtLog::Instance().GetPendingKey()
+#define TUI_GET_PENDING_KEY() dt::Log::RtLog::Instance().GetPendingKey()
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TuiSinkT Implementation
 // ═══════════════════════════════════════════════════════════════════════════
-namespace dt {
+namespace dt
+{
 
-namespace Log {
+namespace Log
+{
 
-template<typename Mutex>
+template <typename Mutex>
 void TuiSinkT<Mutex>::sink_it_(const spdlog::details::log_msg &msg)
 {
     if (!m_tui)
@@ -1526,7 +1583,7 @@ void TuiSinkT<Mutex>::sink_it_(const spdlog::details::log_msg &msg)
     }
 
     msg.color_range_start = 0;
-    msg.color_range_end   = 0;
+    msg.color_range_end = 0;
 
     spdlog::memory_buf_t buf;
     Base::formatter_->format(msg, buf);
@@ -1551,15 +1608,16 @@ void TuiSinkT<Mutex>::sink_it_(const spdlog::details::log_msg &msg)
             size_t n = std::min(len, TMP_LEN - 1 - pos);
             if (n)
             {
-                std::memcpy(tmp + pos, src, n); pos += n;
+                std::memcpy(tmp + pos, src, n);
+                pos += n;
             }
         };
 
-        safe_copy(buf.data(), msg.color_range_start);                              // before color range
-        safe_copy(color, std::strlen(color));                                      // color code
+        safe_copy(buf.data(), msg.color_range_start);                                               // before color range
+        safe_copy(color, std::strlen(color));                                                       // color code
         safe_copy(buf.data() + msg.color_range_start, msg.color_range_end - msg.color_range_start); // colored prefix
-        safe_copy("\033[m", 3);                                                    // reset
-        safe_copy(buf.data() + msg.color_range_end, sz - msg.color_range_end);     // message body
+        safe_copy("\033[m", 3);                                                                     // reset
+        safe_copy(buf.data() + msg.color_range_end, sz - msg.color_range_end);                      // message body
 
         tmp[pos] = '\0';
         m_tui->Log(msg.level, "%s", tmp);
@@ -1570,7 +1628,7 @@ void TuiSinkT<Mutex>::sink_it_(const spdlog::details::log_msg &msg)
     }
 }
 
-template<typename T, typename>
+template <typename T, typename>
 RtLog::LogRtStream &RtLog::LogRtStream::operator<<(T value) noexcept
 {
     if (!m_active)
@@ -1625,7 +1683,7 @@ RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const std::vector<T> &value) 
     return *this;
 }
 
-template<typename T, typename>
+template <typename T, typename>
 RtLog::NamedLogRtStream &RtLog::NamedLogRtStream::operator<<(T value) noexcept
 {
     if (!m_active)
@@ -1640,7 +1698,7 @@ RtLog::NamedLogRtStream &RtLog::NamedLogRtStream::operator<<(T value) noexcept
     return *this;
 }
 
-template<typename T>
+template <typename T>
 RtLog::NamedLogRtStream &RtLog::NamedLogRtStream::operator<<(const std::vector<T> &value) noexcept
 {
     if (!m_active)
@@ -1677,25 +1735,44 @@ RtLog::NamedLogRtStream &RtLog::NamedLogRtStream::operator<<(const std::vector<T
 
 // ── LogRtContStream operator<< implementations ────────────────────────────────
 
-template<typename T, typename>
+template <typename T, typename>
 RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(T value) noexcept
 {
-    if (!m_active) return *this;
-    if (!FormatElement(value)) AddTruncation();
+    if (!m_active)
+    {
+        return *this;
+    }
+    if (!FormatElement(value))
+    {
+        AddTruncation();
+    }
     return *this;
 }
 
-template<typename T>
+template <typename T>
 RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(const std::vector<T> &value) noexcept
 {
-    if (!m_active) return *this;
-    if (m_pos + 1 >= BUF_LEN) return *this;
+    if (!m_active)
+    {
+        return *this;
+    }
+    if (m_pos + 1 >= BUF_LEN)
+    {
+        return *this;
+    }
     m_buf[m_pos++] = '[';
     const size_t count = value.size();
     for (size_t i = 0; i < count; i++)
     {
-        if (!FormatElement(value[i])) { AddTruncation(); break; }
-        if (i != count - 1 && !AddSeparator()) break;
+        if (!FormatElement(value[i]))
+        {
+            AddTruncation();
+            break;
+        }
+        if (i != count - 1 && !AddSeparator())
+        {
+            break;
+        }
     }
     CloseArray();
     return *this;
@@ -1752,7 +1829,7 @@ inline void SetLogLevel(const std::string &logger, LogLevel lvl)
     RtLog::SetLogLevel(logger, lvl);
 }
 
-inline void SetLogPattern(LogPattern pattern = LogPatternFlag::type|LogPatternFlag::time, const std::string &delimiter = "|")
+inline void SetLogPattern(LogPattern pattern = LogPatternFlag::type | LogPatternFlag::time, const std::string &delimiter = "|")
 {
     RtLog::SetLogPattern(pattern, delimiter);
 }
@@ -1772,7 +1849,7 @@ inline void SetLogPattern(const std::string &logger, const std::string &raw_patt
     RtLog::SetLogPattern(logger, raw_pattern);
 }
 
-}   // namespace Log
+} // namespace Log
 
-}   // namespace dt
-#endif  // _DT_RTLOG_H_
+} // namespace dt
+#endif // _DT_RTLOG_H_

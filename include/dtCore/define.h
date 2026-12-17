@@ -7,6 +7,10 @@
 #ifndef __DTCORE_DEFINE_H__
 #define __DTCORE_DEFINE_H__
 
-#define UNUSED(expr) do { (void)(expr); } while (0)
+#define UNUSED(expr)  \
+    do                \
+    {                 \
+        (void)(expr); \
+    } while (0)
 
 #endif //__DTCORE_DEFINE_H__

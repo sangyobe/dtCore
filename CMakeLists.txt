@@ -29,6 +29,7 @@ configure_file(${version_h_in} ${version_h} @ONLY)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # OS specific build options
 if(WIN32)
@@ -78,6 +79,7 @@ OPTION(BUILD_dtCore             "Build dtCore library"                      ON)
 OPTION(BUILD_dtProto            "Build dtProto library"                     ON)
 OPTION(BUILD_dtProto_gRPC       "Build dtProto library with gRPC support"   ON)
 OPTION(BUILD_dtCore_gRPC        "Build dtCore with gRPC DAQ support"        ON)
+OPTION(BUILD_dtCore_EtherCAT    "Build dtCore with EtherCAT (IgH EtherLab) support" OFF)
 
 # --------------------------------------------------------
 # Find 3rd-party modules
@@ -211,4 +213,5 @@ message(STATUS "BUILD_dtCore                                   : ${BUILD_dtCore}
 message(STATUS "BUILD_dtProto                                  : ${BUILD_dtProto}")
 message(STATUS "BUILD_dtProto_gRPC                             : ${BUILD_dtProto_gRPC}")
 message(STATUS "BUILD_dtCore_gRPC                              : ${BUILD_dtCore_gRPC}")
+message(STATUS "BUILD_dtCore_EtherCAT                          : ${BUILD_dtCore_EtherCAT}")
 message(STATUS "---------------------------------------------------------------------------")

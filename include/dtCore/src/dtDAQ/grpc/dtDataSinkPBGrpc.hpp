@@ -23,7 +23,8 @@ class DataSinkPBGrpc : public DataSinkPB<T>
 {
 public:
     DataSinkPBGrpc(const std::string &topic_name) : _pub(topic_name) {}
-    void Publish(T& msg) {
+    void Publish(T &msg)
+    {
         std::cout << "DataSinkPBGrpc::Publish(T&)" << std::endl;
     }
 

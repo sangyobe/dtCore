@@ -23,7 +23,7 @@ class GenericClient : public ClientSession
 {
 public:
     GenericClient(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq)
         : ClientSession(stub, cq)
     {

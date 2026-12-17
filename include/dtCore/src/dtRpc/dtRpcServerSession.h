@@ -11,9 +11,9 @@
  *
  */
 
+#include "dtRpcSession.h"
 #include <atomic>
 #include <grpcpp/grpcpp.h>
-#include "dtRpcSession.h"
 
 namespace dt
 {
@@ -30,11 +30,7 @@ public:
         grpc::Service *service,
         grpc::CompletionQueue *cq_call,
         grpc::ServerCompletionQueue *cq_ntfy)
-        : Session()
-        , _server(server)
-        , _service(service)
-        , _cq_call(cq_call)
-        , _cq_ntfy(cq_ntfy)
+        : Session(), _server(server), _service(service), _cq_call(cq_call), _cq_ntfy(cq_ntfy)
     {
     }
     virtual ~ServerSession() = default;

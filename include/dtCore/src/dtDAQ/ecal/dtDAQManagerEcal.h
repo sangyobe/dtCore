@@ -25,12 +25,13 @@ public:
     DAQManagerEcal() {}
     virtual ~DAQManagerEcal() {}
 
-    void Initialize() {
+    void Initialize()
+    {
         eCAL::Initialize();
         eCAL::Process::SetState(proc_sev_healthy, proc_sev_level1, "sub info");
     }
-    void Terminate() {
-        
+    void Terminate()
+    {
     }
 };
 

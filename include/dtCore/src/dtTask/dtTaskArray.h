@@ -11,10 +11,10 @@
  *
  */
 
-#include <memory>
-#include <atomic>
-#include <vector>
 #include "dtTask.h"
+#include <atomic>
+#include <memory>
+#include <vector>
 
 namespace dt
 {

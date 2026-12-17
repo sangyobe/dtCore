@@ -1,13 +1,13 @@
-#include <iostream>
-#include <string>
-#include <sstream>
-#include <signal.h>
 #include <dtCore/dtLog>
 #include <dtCore/dtThread>
 #include <dtCore/src/dtRpc/dtRpcServer.h>
 #include <dtCore/src/dtRpc/dtRpcTopicPublisher.h>
 #include <dtCore/src/dtRpc/dtRpcUtil.h>
+#include <iostream>
 #include <rlab/ponytal/robot_state_service.grpc.pb.h>
+#include <signal.h>
+#include <sstream>
+#include <string>
 
 #define NOJ 3
 #define NOA 2
@@ -69,7 +69,9 @@ public:
     void StreamData() override
     {
         if (_session_state == SessionState::WAIT_CONNECT)
+        {
             return;
+        }
         // if (_session_state != SessionState::READY_TO_WRITE)
         //     return;
 
@@ -140,7 +142,7 @@ void CatchSignal(int sig)
     bRun = false;
 }
 
-int main(int argc, char *argv[])
+int main(int argc, const char *argv[])
 {
     signal(SIGTERM, CatchSignal); // kill command
     signal(SIGINT, CatchSignal);  // keyboard interrupt, Ctrl + c
@@ -172,17 +174,17 @@ int main(int argc, char *argv[])
         LOG(info) << "> stopped.";
         LOG(info) << "> Press any key and [Enter] to exit...";
     }
-    catch(const std::runtime_error& e)
+    catch (const std::runtime_error &e)
     {
         std::cerr << e.what() << '\n';
     }
-    catch(const std::exception& e)
+    catch (const std::exception &e)
     {
         std::cerr << e.what() << '\n';
     }
 
     LOG(info) << "Program terminated.";
     dt::Log::Terminate();
-    
+
     return 0;
 }

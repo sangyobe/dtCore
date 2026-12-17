@@ -25,12 +25,14 @@
 #include "dtRtLog.hpp"
 #include <dtMath/dtMath.h>
 
-namespace dt {
+namespace dt
+{
 
-namespace Log {
+namespace Log
+{
 
-template<uint16_t N, typename T>
-RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector<N, T>& vec) noexcept 
+template <uint16_t N, typename T>
+RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const dt::Math::Vector<N, T> &vec) noexcept
 {
     if (!m_active)
     {
@@ -44,15 +46,15 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector<N, T>&
 
     m_buf[m_pos++] = '[';
 
-    for (uint16_t i = 0; i < N; ++i) 
+    for (uint16_t i = 0; i < N; ++i)
     {
-        if (!FormatElement(static_cast<double>(vec(i)))) 
+        if (!FormatElement(static_cast<double>(vec(i))))
         {
             AddTruncation();
             break;
         }
-        
-        if (i != N - 1) 
+
+        if (i != N - 1)
         {
             if (!AddSeparator())
             {
@@ -65,8 +67,8 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector<N, T>&
     return *this;
 }
 
-template<typename T, uint16_t N>
-RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector3<T, N>& vec) noexcept 
+template <typename T, uint16_t N>
+RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const dt::Math::Vector3<T, N> &vec) noexcept
 {
     if (!m_active)
     {
@@ -80,15 +82,15 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector3<T, N>
 
     m_buf[m_pos++] = '[';
 
-    for (uint16_t i = 0; i < N; ++i) 
+    for (uint16_t i = 0; i < N; ++i)
     {
-        if (!FormatElement(static_cast<double>(vec(i)))) 
+        if (!FormatElement(static_cast<double>(vec(i))))
         {
             AddTruncation();
             break;
         }
-        
-        if (i != N - 1) 
+
+        if (i != N - 1)
         {
             if (!AddSeparator())
             {
@@ -101,8 +103,8 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector3<T, N>
     return *this;
 }
 
-template<typename T, uint16_t N>
-RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector4<T, N>& vec) noexcept 
+template <typename T, uint16_t N>
+RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const dt::Math::Vector4<T, N> &vec) noexcept
 {
     if (!m_active)
     {
@@ -116,15 +118,15 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector4<T, N>
 
     m_buf[m_pos++] = '[';
 
-    for (uint16_t i = 0; i < N; ++i) 
+    for (uint16_t i = 0; i < N; ++i)
     {
-        if (!FormatElement(static_cast<double>(vec(i)))) 
+        if (!FormatElement(static_cast<double>(vec(i))))
         {
             AddTruncation();
             break;
         }
 
-        if (i != N - 1) 
+        if (i != N - 1)
         {
             if (!AddSeparator())
             {
@@ -137,8 +139,8 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector4<T, N>
     return *this;
 }
 
-template<typename T, uint16_t N>
-RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector6<T, N>& vec) noexcept 
+template <typename T, uint16_t N>
+RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const dt::Math::Vector6<T, N> &vec) noexcept
 {
     if (!m_active)
     {
@@ -152,15 +154,15 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector6<T, N>
 
     m_buf[m_pos++] = '[';
 
-    for (uint16_t i = 0; i < N; ++i) 
+    for (uint16_t i = 0; i < N; ++i)
     {
-        if (!FormatElement(static_cast<double>(vec(i)))) 
+        if (!FormatElement(static_cast<double>(vec(i))))
         {
             AddTruncation();
             break;
         }
 
-        if (i != N - 1) 
+        if (i != N - 1)
         {
             if (!AddSeparator())
             {
@@ -173,8 +175,8 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::Vector6<T, N>
     return *this;
 }
 
-template<typename T>
-RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::VectorX<T>& vec) noexcept 
+template <typename T>
+RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const dt::Math::VectorX<T> &vec) noexcept
 {
     if (!m_active)
     {
@@ -189,15 +191,15 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::VectorX<T>& v
     m_buf[m_pos++] = '[';
 
     const uint16_t n = vec.GetDim();
-    for (uint16_t i = 0; i < n; ++i) 
+    for (uint16_t i = 0; i < n; ++i)
     {
-        if (!FormatElement(static_cast<double>(vec(i)))) 
+        if (!FormatElement(static_cast<double>(vec(i))))
         {
             AddTruncation();
             break;
         }
-        
-        if (i != n - 1) 
+
+        if (i != n - 1)
         {
             if (!AddSeparator())
             {
@@ -210,6 +212,6 @@ RtLog::LogRtStream& RtLog::LogRtStream::operator<<(const dt::Math::VectorX<T>& v
     return *this;
 }
 
-}  // namespace Log
+} // namespace Log
 
-}  // namespace dt
+} // namespace dt
