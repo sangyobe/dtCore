@@ -77,7 +77,7 @@ public:
         /////////////////////////////////////////////////////////////////////////////////////////////
         // update response message
         //
-        if (_msgSeq >= 10)
+        if (_msgSeq >= 10*20)
         {
             _response.mutable_header()->set_response_code(rlab::common::ResponseHeader_ResponseCode_OK);
             _response.set_is_tree_def(false);
@@ -129,7 +129,20 @@ int main(int argc, char *argv[])
         std::string serviceName = rlab::ponytal::BehaviorCtrlService::service_full_name();
         std::vector<std::pair<std::string, std::unique_ptr<::grpc::Service>>> services;
         services.emplace_back(serviceName, std::make_unique<rlab::ponytal::BehaviorCtrlService::AsyncService>());
-        server = std::make_unique<dt::Rpc::Server>(services, address);
+
+        grpc::ChannelArguments custom_args;
+        custom_args.SetInt(GRPC_ARG_KEEPALIVE_TIME_MS, 10000);
+        custom_args.SetInt(GRPC_ARG_KEEPALIVE_TIMEOUT_MS, 2000);
+        custom_args.SetInt(GRPC_ARG_KEEPALIVE_PERMIT_WITHOUT_CALLS, 1);
+        custom_args.SetInt(GRPC_ARG_HTTP2_MAX_PINGS_WITHOUT_DATA, 0);
+        custom_args.SetInt(GRPC_ARG_MAX_CONNECTION_IDLE_MS, INT_MAX);
+        custom_args.SetInt(GRPC_ARG_MAX_CONNECTION_AGE_MS, INT_MAX);
+        custom_args.SetInt(GRPC_ARG_INITIAL_RECONNECT_BACKOFF_MS, 2000);
+        custom_args.SetInt(GRPC_ARG_MIN_RECONNECT_BACKOFF_MS, 2000);
+        custom_args.SetInt(GRPC_ARG_MAX_RECONNECT_BACKOFF_MS, 2000);
+        custom_args.SetInt(GRPC_ARG_HTTP2_MIN_RECV_PING_INTERVAL_WITHOUT_DATA_MS, 5000);
+        custom_args.SetInt(GRPC_ARG_HTTP2_MIN_SENT_PING_INTERVAL_WITHOUT_DATA_MS, 5000);
+        server = std::make_unique<dt::Rpc::Server>(services, address, "", "", custom_args);
         server->AddSession<SetBehaviorActionServer>(serviceName, nullptr);
         // dt::Thread::SleepForMillis(1000);
 

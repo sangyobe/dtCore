@@ -1,3 +1,24 @@
+#### [v1.18.0]
+(2026/12/24)
+##### dt::EtherCAT (dtEtherCAT) — 신규 모듈 (ARTF-39)
+- IgH EtherLab(RTDM/Xenomai native driver) 기반 EtherCAT 마스터 바인딩 추가: `BUILD_dtCore_EtherCAT` CMake 옵션(기본 OFF)으로 빌드 제어, 옵션 활성화 시 `dtcore_ethercat` 정적 라이브러리 생성
+- `dt::EtherCAT::Master` / `dt::EtherCAT::SlaveBase` 신규 도입: 마스터 초기화, 슬레이브 스캔, 사이클릭 PDO 교환 등 공통 기능 제공
+- `dt::EtherCAT::CiA402Object` / `ecDriveParam` 추가: CiA402(서보 드라이브) 상태 머신 및 구동 파라미터 모델링
+- 슬레이브 드라이버 추가: Aidin, ArtGripper, BMRLedCtrl, EasyCat, Elmo, FTSensor, HandBoard, Hmc3Axis, Imu, Joy, PanasonicDrive, RBD, REBHub, RSC, RSPCtrlV1, RSPCtrlV2
+##### dt::Rpc (dtRpc)
+- `dt::Rpc::Server` 생성자에 `grpc::ChannelArguments channel_args` 파라미터 추가: 기존 하드코딩된 keepalive 채널 아규먼트를 기본값(`MakeDefaultServerChannelArguments()`)으로 유지하면서, 필요 시 사용자가 커스텀 `grpc::ChannelArguments`를 주입할 수 있도록 확장
+- `dt::Rpc::Client` 생성자에 `grpc::ChannelArguments channel_args` 파라미터 추가: 서버와 동일하게 기본 keepalive 설정(`MakeDefaultClientChannelArguments()`)을 유지하면서 커스텀 채널 아규먼트 주입 지원
+##### dt::Utils (dtFileHelper)
+- `dt::Utils::remove_regular_file()` 추가: 일반 파일/심볼릭 링크인 경우에만 삭제(디바이스 파일·디렉토리·FIFO·소켓은 보호). 심볼릭 링크 재생성 전 기존 로그 심볼릭 링크 제거 등에 사용되던 `remove()` 호출을 대체
+- `rename_file()`: 대상 파일 삭제 시 `remove()` → `remove_regular_file()`로, 이름 변경 시 `std::rename()` → `renameat()`로 변경
+##### Build
+- `artfTargets.cmake`에 `artf::dtcore_ethercat` 임포트 타겟 추가 (IgH EtherLab RTDM 변형 자동 탐색: `ecrt.h`, `libethercat_rtdm`)
+- `dtcore_grpc` 타겟이 `dtcore`를 명시적으로 링크하도록 수정 (기존에는 `spdlog` 등 전이 의존성에 암묵적으로 의존하던 누락 수정)
+##### Examples
+- `example_rpc_action_server`: 커스텀 `grpc::ChannelArguments`(`GRPC_ARG_KEEPALIVE_TIMEOUT_MS=2000` 등)를 적용하는 사용 예로 갱신
+- `example_utils_counter` 예제 추가: `dt::Utils::Watchdog` 사용 예제
+- `example_utils_watchdog`: 로그 메시지 오타 수정 (`[ALARM]]` → `[ALARM]`)
+
 #### [v1.17.1]
 (2026/11/4)
 ##### dt::Utils

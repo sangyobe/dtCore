@@ -52,26 +52,56 @@ private:
     ConnContext() = delete;
 };
 
+//! Default client-side keepalive channel arguments.
+inline grpc::ChannelArguments MakeDefaultClientChannelArguments()
+{
+    grpc::ChannelArguments args;
+    args.SetInt(GRPC_ARG_KEEPALIVE_TIME_MS, 10000);
+    args.SetInt(GRPC_ARG_KEEPALIVE_TIMEOUT_MS, 5000);
+    args.SetInt(GRPC_ARG_KEEPALIVE_PERMIT_WITHOUT_CALLS, 1);
+    args.SetInt(GRPC_ARG_HTTP2_MAX_PINGS_WITHOUT_DATA, 0);
+    args.SetInt(GRPC_ARG_MAX_CONNECTION_IDLE_MS, INT_MAX);
+    args.SetInt(GRPC_ARG_MAX_CONNECTION_AGE_MS, INT_MAX);
+    args.SetInt(GRPC_ARG_INITIAL_RECONNECT_BACKOFF_MS, 2000);
+    args.SetInt(GRPC_ARG_MIN_RECONNECT_BACKOFF_MS, 1000);
+    args.SetInt(GRPC_ARG_MAX_RECONNECT_BACKOFF_MS, 1000);
+    args.SetInt(GRPC_ARG_HTTP2_MIN_RECV_PING_INTERVAL_WITHOUT_DATA_MS, 5000);
+    args.SetInt(GRPC_ARG_HTTP2_MIN_SENT_PING_INTERVAL_WITHOUT_DATA_MS, 5000);
+    return args;
+}
+
 template <typename ServiceType>
 class Client
 {
 public:
-    Client(const std::string &name, const std::string &server_address, const std::string &tls_root_cert = "", std::function<void(CONN_STATE)> conn_handler = nullptr, bool auto_reconnect = false)
+    /**
+     * Constructor
+     * @param[in] name
+     * @param[in] server_address
+     * @param[in] tls_root_cert
+     * @param[in] conn_handler
+     * @param[in] auto_reconnect
+     * @param[in] channel_args gRPC channel arguments
+     *     RPC 클라이언트를 커스텀 아규먼트로 생성할 수 있으며 다음 사용법(예제 코드) 참고
+     *         @code{.cpp}
+     *         grpc::ChannelArguments custom_args;
+     *         custom_args.SetInt(GRPC_ARG_KEEPALIVE_TIME_MS, 3000);
+     *         custom_args.SetInt(GRPC_ARG_KEEPALIVE_TIMEOUT_MS, 1000);
+     *         custom_args.SetInt(GRPC_ARG_KEEPALIVE_PERMIT_WITHOUT_CALLS, 1);
+     *         custom_args.SetInt(GRPC_ARG_HTTP2_MAX_PINGS_WITHOUT_DATA, 0);
+     *         client = std::make_unique<dt::Rpc::Client<ServiceType>>(name, address, "", nullptr, false, custom_args);
+     *         @endcode
+     *     각 아규먼트의 의미는 dtRpcServer.h의 Server 생성자 설명 참고.
+     */
+    Client(
+        const std::string &name,
+        const std::string &server_address,
+        const std::string &tls_root_cert = "",
+        std::function<void(CONN_STATE)> conn_handler = nullptr,
+        bool auto_reconnect = false,
+        const grpc::ChannelArguments &channel_args = MakeDefaultClientChannelArguments())
         : _name(name), _conn_handler(conn_handler), _auto_reconnect(auto_reconnect)
     {
-        grpc::ChannelArguments ch_args;
-        ch_args.SetInt(GRPC_ARG_KEEPALIVE_TIME_MS, 10000);
-        ch_args.SetInt(GRPC_ARG_KEEPALIVE_TIMEOUT_MS, 5000);
-        ch_args.SetInt(GRPC_ARG_KEEPALIVE_PERMIT_WITHOUT_CALLS, 1);
-        ch_args.SetInt(GRPC_ARG_HTTP2_MAX_PINGS_WITHOUT_DATA, 0);
-        ch_args.SetInt(GRPC_ARG_MAX_CONNECTION_IDLE_MS, INT_MAX);
-        ch_args.SetInt(GRPC_ARG_MAX_CONNECTION_AGE_MS, INT_MAX);
-        ch_args.SetInt(GRPC_ARG_INITIAL_RECONNECT_BACKOFF_MS, 2000);
-        ch_args.SetInt(GRPC_ARG_MIN_RECONNECT_BACKOFF_MS, 1000);
-        ch_args.SetInt(GRPC_ARG_MAX_RECONNECT_BACKOFF_MS, 1000);
-        ch_args.SetInt(GRPC_ARG_HTTP2_MIN_RECV_PING_INTERVAL_WITHOUT_DATA_MS, 5000);
-        ch_args.SetInt(GRPC_ARG_HTTP2_MIN_SENT_PING_INTERVAL_WITHOUT_DATA_MS, 5000);
-
         std::shared_ptr<grpc::ChannelCredentials> ch_creds;
         if (!tls_root_cert.empty())
         {
@@ -85,7 +115,7 @@ public:
         }
 
         // connect(make a channel) to server and create a stub
-        _channel = grpc::CreateCustomChannel(server_address, ch_creds, ch_args);
+        _channel = grpc::CreateCustomChannel(server_address, ch_creds, channel_args);
         _stub = ServiceType::NewStub(_channel);
 
         // run cq-event loop
