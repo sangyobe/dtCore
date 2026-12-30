@@ -94,7 +94,15 @@ int kbhit(void);
 
 static inline void ShowCursor(bool on)
 {
-    on ? system("setterm -cursor on") : system("setterm -cursor off");
+    if (on)
+    {
+        printf("\x1b[?25h");
+    }
+    else
+    {
+        printf("\x1b[?25l");
+    }
+    fflush(stdout);
 }
 
 static inline void SetColor(int code)
@@ -114,7 +122,10 @@ static inline void Set8BitFgColor(uint8_t r, uint8_t g, uint8_t b)
     // 16-231: 216 colors
     // 232-255: grayscale 24 steps
 
-    if (r > 5 || g > 5 || b > 5) return;
+    if (r > 5 || g > 5 || b > 5)
+    {
+        return;
+    }
     printf("\x1b[38;5;%dm", r * 36 + g * 6 + b + 16);
 }
 
@@ -125,7 +136,10 @@ static inline void Set8BitBgColor(uint8_t r, uint8_t g, uint8_t b)
     // 16-231: 216 colors
     // 232-255: grayscale 24 steps
 
-    if (r > 5 || g > 5 || b > 5) return;
+    if (r > 5 || g > 5 || b > 5)
+    {
+        return;
+    }
     printf("\x1b[48;5;%dm", r * 36 + g * 6 + b + 16);
 }
 
@@ -227,7 +241,7 @@ static inline void PrintEndLine()
 static inline void Print(const char *str)
 {
     printf("%s", str);
-    //fflush(stdout);
+    // fflush(stdout);
 }
 
 static inline int Printf(const char *fmt, ...)
@@ -237,7 +251,7 @@ static inline int Printf(const char *fmt, ...)
     va_start(args, fmt);
     rtn = vprintf(fmt, args);
     va_end(args);
-    //fflush(stdout);
+    // fflush(stdout);
 
     return rtn;
 }
@@ -249,7 +263,7 @@ static inline int Printf(int r, int c, const char *fmt, ...)
     va_start(args, fmt);
     r = vprintf(fmt, args);
     va_end(args);
-    //fflush(stdout);
+    // fflush(stdout);
 
     return r;
 }
@@ -262,7 +276,7 @@ static inline int Printf(int color, const char *fmt, ...)
     color = vprintf(fmt, args);
     va_end(args);
     printf("\x1b[0m");
-    //fflush(stdout);
+    // fflush(stdout);
 
     return color;
 }
@@ -275,14 +289,18 @@ static inline int Printf(int r, int c, int color, const char *fmt, ...)
     r = vprintf(fmt, args);
     va_end(args);
     printf("\x1b[0m");
-    //fflush(stdout);
+    // fflush(stdout);
 
     return r;
 }
 
 static inline int Flush()
 {
-    return fflush(stdout);
+    if (fflush(stdout) != 0)
+    {
+        return EOF;
+    }
+    return 0;
 }
 
 } // namespace Term

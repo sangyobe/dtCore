@@ -24,17 +24,24 @@ template <typename T>
 class DataSourcePB : public DataSource
 {
 protected:
-    bool UpdateData(void* context) { UNUSED(context); return false; }
-    void UpdateSink(void* context) {
+    bool UpdateData(void *context)
+    {
+        UNUSED(context);
+        return false;
+    }
+    void UpdateSink(void *context)
+    {
         UNUSED(context);
         for (const std::shared_ptr<DataSink> &sink : _data_sinks)
         {
             std::shared_ptr<DataSinkPB<T>> s = std::dynamic_pointer_cast<DataSinkPB<T>>(sink);
-            if (s) {
+            if (s)
+            {
                 s->Publish(_msg);
             }
         }
     }
+
 protected:
     T _msg;
 };
@@ -43,7 +50,8 @@ template <typename T>
 class DataSourcePBTimestamped : public DataSourcePB<T>
 {
 protected:
-    void UpdateTimestamp() {
+    void UpdateTimestamp()
+    {
         this->_msg.mutable_header()->set_seq(++_cnt);
 #ifdef _WIN32
         FILETIME ft;
@@ -60,8 +68,9 @@ protected:
         this->_msg.mutable_header()->mutable_time_stamp()->set_nanos(tp.tv_nsec);
 #endif
     }
+
 protected:
-    uint32_t _cnt {0};
+    uint32_t _cnt{0};
 };
 
 } // namespace DAQ

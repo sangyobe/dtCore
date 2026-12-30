@@ -6,10 +6,10 @@
 //
 //
 // file: mcapImp.hpp
-// 
-// IMPORTANT! 
 //
-// You must include this header file exactly once 
+// IMPORTANT!
+//
+// You must include this header file exactly once
 // in your application source files to link the mcap library.
 //
 #define MCAP_COMPRESSION_NO_LZ4

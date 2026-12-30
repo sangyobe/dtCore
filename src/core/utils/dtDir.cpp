@@ -31,7 +31,8 @@ std::string GetExecutableDir()
 {
 #if defined(_WIN32) || defined(__CYGWIN__)
     constexpr char kPathSep = '\\';
-    std::string realpath = [&]() -> std::string {
+    std::string realpath = [&]() -> std::string
+    {
         std::unique_ptr<char[]> realpath(nullptr);
         DWORD buf_size = 128;
         bool success = false;
@@ -84,7 +85,8 @@ std::string GetExecutableDir()
 #else
     const char *path = "/proc/self/exe";
 #endif
-    std::string realpath = [&]() -> std::string {
+    std::string realpath = [&]() -> std::string
+    {
         std::unique_ptr<char[]> realpath(nullptr);
         std::uint32_t buf_size = 128;
         bool success = false;
@@ -111,7 +113,7 @@ std::string GetExecutableDir()
                     return path;
                 }
 
-                fprintf(stderr, "error while resolving executable path: %s\n", strerror(errno));
+                fprintf(stderr, "error while resolving executable path: %s\n", (const char *)strerror(errno));
                 return "";
             }
             else
@@ -200,7 +202,7 @@ std::string GetModelDir()
 }
 
 // (**deprecated**) returns path to a model XML file given path relative to models dir
-std::string GetModelPath(std::string path)
+std::string GetModelPath(const std::string path)
 {
     std::string cwd = GetExecutableDir().substr(0, GetExecutableDir().find_last_of("/\\", GetExecutableDir().find_last_of("/\\") - 1));
     return cwd + "/model/" + std::string(path);
@@ -233,14 +235,10 @@ std::string GetUserHomeDir()
     return ok ? buf : std::string{};
 #endif
 #else // revert to getenv
-    char *buf = ::getenv("HOME");
+    const char *buf = ::getenv("HOME");
     return buf ? buf : std::string{};
 #endif
 }
-
-
-
-
 
 } // namespace Utils
 } // namespace dt

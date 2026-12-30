@@ -32,7 +32,10 @@ int TimeCheck::Stop()
     // Gets end point value of the performance counter
     QueryPerformanceCounter(&endTime);
 
-    if (!bStart) return -1;
+    if (!bStart)
+    {
+        return -1;
+    }
 
     if (freq.QuadPart != 0)
     {
@@ -77,16 +80,19 @@ TimeCheck::~TimeCheck()
 /*! Start Time Check */
 void TimeCheck::Start(void)
 {
-    clock_gettime(CLOCK_MONOTONIC, &startTime);
+    (void)clock_gettime(CLOCK_MONOTONIC, &startTime);
     bStart = true;
 }
 
 /*! Stop Time Check */
 int TimeCheck::Stop()
 {
-    clock_gettime(CLOCK_MONOTONIC, &endTime);
+    (void)clock_gettime(CLOCK_MONOTONIC, &endTime);
 
-    if (!bStart) return -1;
+    if (!bStart)
+    {
+        return -1;
+    }
 
     elapsedTime_msec = (endTime.tv_sec - startTime.tv_sec) * 1E3 + (endTime.tv_nsec - startTime.tv_nsec) / 1E6;
     elapsedTime_usec = (endTime.tv_sec - startTime.tv_sec) * 1E6 + (endTime.tv_nsec - startTime.tv_nsec) / 1E3;

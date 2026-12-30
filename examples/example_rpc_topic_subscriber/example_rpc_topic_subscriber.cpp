@@ -1,13 +1,13 @@
-#include <iostream>
-#include <string>
-#include <sstream>
-#include <signal.h>
 #include <dtCore/dtLog>
 #include <dtCore/dtThread>
 #include <dtCore/src/dtRpc/dtRpcClient.h>
 #include <dtCore/src/dtRpc/dtRpcTopicSubscriber.h>
 #include <dtCore/src/dtRpc/dtRpcUtil.h>
+#include <iostream>
 #include <rlab/ponytal/robot_state_service.grpc.pb.h>
+#include <signal.h>
+#include <sstream>
+#include <string>
 
 class RobotStateTopicSubscriber : public dt::Rpc::TopicSubscriber<rlab::ponytal::GetRobotStateReq, rlab::ponytal::GetRobotStateRsp>
 {
@@ -57,7 +57,7 @@ void CatchSignal(int sig)
     bRun = false;
 }
 
-int main(int argc, char *argv[])
+int main(int argc, const char *argv[])
 {
     signal(SIGTERM, CatchSignal); // kill command
     signal(SIGINT, CatchSignal);  // keyboard interrupt, Ctrl + c
@@ -70,7 +70,7 @@ int main(int argc, char *argv[])
     {
         std::string address = "localhost:50031";
 
-        client = std::make_unique<dt::Rpc::Client<rlab::ponytal::RobotStateService> >("RobotStateService", address);
+        client = std::make_unique<dt::Rpc::Client<rlab::ponytal::RobotStateService>>("RobotStateService", address);
         // dt::Thread::SleepForMillis(1000);
 
         client->StartSession<RobotStateTopicSubscriber>(nullptr);
@@ -85,17 +85,17 @@ int main(int argc, char *argv[])
         LOG(info) << "> stopped.";
         LOG(info) << "> Press any key and [Enter] to exit...";
     }
-    catch(const std::runtime_error& e)
+    catch (const std::runtime_error &e)
     {
         std::cerr << e.what() << '\n';
     }
-    catch(const std::exception& e)
+    catch (const std::exception &e)
     {
         std::cerr << e.what() << '\n';
     }
 
     LOG(info) << "Program terminated.";
     dt::Log::Terminate();
-    
+
     return 0;
 }

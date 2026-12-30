@@ -9,7 +9,7 @@ Log::LogStream &Log::LogStream::operator<<(const T &value)
 }
 
 template <typename... Args>
-inline void Log::LogStream::format(spdlog::format_string_t<Args...> fmt_string, Args &&... args)
+inline void Log::LogStream::format(spdlog::format_string_t<Args...> fmt_string, Args &&...args)
 {
     _log_stream << fmt::format(fmt_string, std::forward<Args>(args)...);
 }
@@ -22,7 +22,7 @@ Log::NamedLogStream &Log::NamedLogStream::operator<<(const T &value)
 }
 
 template <typename... Args>
-inline void Log::NamedLogStream::format(spdlog::format_string_t<Args...> fmt_string, Args &&... args)
+inline void Log::NamedLogStream::format(spdlog::format_string_t<Args...> fmt_string, Args &&...args)
 {
     _log_stream << fmt::format(fmt_string, std::forward<Args>(args)...);
 }

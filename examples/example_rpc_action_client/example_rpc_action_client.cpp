@@ -1,27 +1,28 @@
-#include <iostream>
-#include <string>
-#include <sstream>
-#include <signal.h>
 #include <dtCore/dtLog>
 #include <dtCore/dtThread>
-#include <dtCore/src/dtRpc/dtRpcClient.h>
 #include <dtCore/src/dtRpc/dtRpcActionClient.h>
+#include <dtCore/src/dtRpc/dtRpcClient.h>
 #include <dtCore/src/dtRpc/dtRpcUtil.h>
+#include <iostream>
 #include <rlab/ponytal/behavior_ctrl_service.grpc.pb.h>
+#include <signal.h>
+#include <sstream>
+#include <string>
 
 class SetBehaviorActionClient : public dt::Rpc::ActionClient<rlab::ponytal::SetBehaviorReq, rlab::ponytal::SetBehaviorRsp>
 {
     using RequestType = rlab::ponytal::SetBehaviorReq;
     using ResponseType = rlab::ponytal::SetBehaviorRsp;
+
 public:
     SetBehaviorActionClient(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq,
-        void * udata)
-        : dt::Rpc::ActionClient<RequestType , ResponseType>(stub, cq)
+        void *udata)
+        : dt::Rpc::ActionClient<RequestType, ResponseType>(stub, cq)
     {
         LOG(debug) << "SetBehaviorActionClient::SetBehaviorActionClient()";
-        
+
         dt::Rpc::touchTimestamp(_request.mutable_header()->mutable_timestamp());
         _request.mutable_header()->set_seq(this->_id);
 
@@ -29,7 +30,7 @@ public:
         _request.set_behavior("btree.xml");
 
         // prepare async RPC service
-        _response_reader = (static_cast<rlab::ponytal::BehaviorCtrlService::Stub*>(stub))->PrepareAsyncSetBehavior(&_client_ctx, _request, cq);
+        _response_reader = (static_cast<rlab::ponytal::BehaviorCtrlService::Stub *>(stub))->PrepareAsyncSetBehavior(&_client_ctx, _request, cq);
         _session_state = SessionState::WAIT_CONNECT;
         _response_reader->StartCall(&_call_context);
     }
@@ -56,7 +57,7 @@ void CatchSignal(int sig)
     bRun = false;
 }
 
-int main(int argc, char *argv[])
+int main(int argc, const char *argv[])
 {
     signal(SIGTERM, CatchSignal); // kill command
     signal(SIGINT, CatchSignal);  // keyboard interrupt, Ctrl + c
@@ -69,7 +70,7 @@ int main(int argc, char *argv[])
     {
         std::string address = "localhost:50031";
 
-        client = std::make_unique<dt::Rpc::Client<rlab::ponytal::BehaviorCtrlService> >("BehaviorCtrlService", address);
+        client = std::make_unique<dt::Rpc::Client<rlab::ponytal::BehaviorCtrlService>>("BehaviorCtrlService", address);
         // dt::Thread::SleepForMillis(1000);
 
         // client->StartSession<SetBehaviorActionClient>(nullptr);
@@ -80,8 +81,14 @@ int main(int argc, char *argv[])
             std::cout << "\n\n(type \'q\' to quit) >\n";
             std::string cmd;
             std::cin >> cmd;
-            if (cmd == "q" || cmd == "quit") { bRun = false; }
-            else if (cmd == "test")  { client->StartSession<SetBehaviorActionClient>(nullptr); }
+            if (cmd == "q" || cmd == "quit")
+            {
+                bRun = false;
+            }
+            else if (cmd == "test")
+            {
+                client->StartSession<SetBehaviorActionClient>(nullptr);
+            }
 
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
@@ -90,17 +97,17 @@ int main(int argc, char *argv[])
         LOG(info) << "> stopped.";
         LOG(info) << "> Press any key and [Enter] to exit...";
     }
-    catch(const std::runtime_error& e)
+    catch (const std::runtime_error &e)
     {
         std::cerr << e.what() << '\n';
     }
-    catch(const std::exception& e)
+    catch (const std::exception &e)
     {
         std::cerr << e.what() << '\n';
     }
 
     LOG(info) << "Program terminated.";
     dt::Log::Terminate();
-    
+
     return 0;
 }

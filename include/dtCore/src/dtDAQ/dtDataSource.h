@@ -11,11 +11,11 @@
  *
  */
 
-#include <thread>
-#include <mutex>
+#include "dtDataSink.h"
 #include <list>
 #include <memory>
-#include "dtDataSink.h"
+#include <mutex>
+#include <thread>
 
 namespace dt
 {
@@ -26,7 +26,7 @@ class DataSource
 {
 public:
     virtual ~DataSource() {}
-    void Update(void* context = nullptr) 
+    void Update(void *context = nullptr)
     {
         if (UpdateData(context))
         {
@@ -46,8 +46,9 @@ public:
     }
 
 protected:
-    virtual bool UpdateData(void* context) = 0;
-    virtual void UpdateSink(void* context) = 0;
+    virtual bool UpdateData(void *context) = 0;
+    virtual void UpdateSink(void *context) = 0;
+
 protected:
     std::list<std::shared_ptr<DataSink>> _data_sinks;
     std::mutex _sink_mtx;

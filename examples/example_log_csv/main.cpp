@@ -1,7 +1,12 @@
 #include <dtCore/src/dtLog/dtLog.h>
+#include <random>
 #include <thread>
 
-std::function<double(void)> data_gen = ([]() -> double { return (double)rand() / (double)RAND_MAX; });
+std::function<double(void)> data_gen = ([]() -> double {
+    thread_local std::mt19937 gen{std::random_device{}()};
+    std::uniform_real_distribution<double> dist(0.0, 1.0);
+    return dist(gen);
+});
 
 int main(int argc, const char **argv)
 {

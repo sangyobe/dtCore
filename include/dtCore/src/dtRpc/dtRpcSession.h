@@ -71,9 +71,9 @@ protected:
 class CallContext
 {
 public:
-    CallContext(Session* ss, int cs = 0) : session(ss), call_state(cs) {}
+    CallContext(Session *ss, int cs = 0) : session(ss), call_state(cs) {}
     CallContext() = delete;
-    Session* session;
+    Session *session;
     int call_state;
 };
 

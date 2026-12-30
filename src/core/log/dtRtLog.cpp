@@ -1,14 +1,18 @@
-#include <spdlog/sinks/basic_file_sink.h>
-#include <spdlog/details/os.h>
-#include <dtCore/dtThread>
 #include "dtCore/src/dtLog/dtRtLog.hpp"
+#include <dtCore/dtThread>
+#include <dtCore/src/dtUtils/dtFileHelper.h>
+#include <spdlog/details/os.h>
+#include <spdlog/sinks/basic_file_sink.h>
 
-namespace dt {
+namespace dt
+{
 
-namespace Log {
+namespace Log
+{
 // ─── RtLog ──────────────────────────────────────────────────────────────────
 
-struct RtLog::ThreadInfo_Impl {
+struct RtLog::ThreadInfo_Impl
+{
     Thread::ThreadInfo threadInfo;
 };
 
@@ -22,10 +26,6 @@ RtLog::RtLog() noexcept
       m_contBufLen(0),
       m_contLevel(spdlog::level::info)
 {
-    m_level.store(static_cast<int>(LogLevel::trace), std::memory_order_relaxed);
-    m_dropCount.store(0, std::memory_order_relaxed);
-    m_syncSeq.store(0, std::memory_order_relaxed);
-    m_syncAck.store(0, std::memory_order_relaxed);
     m_logThreadInfo = std::make_unique<ThreadInfo_Impl>();
 }
 
@@ -43,10 +43,10 @@ void RtLog::Initialize(
     bool annotDatetime,
     bool truncate)
 {
-    tzset();  // populate timezone global in NRT context before any RT code runs
+    tzset(); // populate timezone global in NRT context before any RT code runs
 
     auto &m_instance = Instance();
-    if (m_instance.m_initialized.load(std::memory_order_acquire))   // check initialize state
+    if (m_instance.m_initialized.load(std::memory_order_acquire)) // check initialize state
     {
         m_instance.LogRt(LogLevel::err, "[RtLog] Initialize() is already called!!!");
         return;
@@ -70,6 +70,7 @@ void RtLog::Initialize(
     // create spdlog logger with appropriate sinks
     m_instance.m_logger = std::make_shared<spdlog::logger>(logName);
     m_instance.m_logger->sinks().clear();
+    m_instance.m_logger->sinks().reserve(2);
 
     // create tui instance if enabled
     if (enableTui)
@@ -79,7 +80,7 @@ void RtLog::Initialize(
         {
             auto tui_sink = std::make_shared<TuiSink>(m_instance.m_tui);
             tui_sink->set_pattern("%^[%L][%H:%M:%S.%f]%$ %v");
-            m_instance.m_logger->sinks().push_back(tui_sink);
+            m_instance.m_logger->sinks().emplace_back(std::move(tui_sink));
         }
         else
         {
@@ -87,7 +88,7 @@ void RtLog::Initialize(
             m_instance.m_tui.reset();
             auto console_sink = std::make_shared<ColorStdoutSinkMt>();
             console_sink->set_pattern("%^[%L][%H:%M:%S.%f]%$ %v");
-            m_instance.m_logger->sinks().push_back(console_sink);
+            m_instance.m_logger->sinks().emplace_back(std::move(console_sink));
             LogRaw(LogLevel::err, "TUI initialize failed -> use default stdout");
         }
     }
@@ -96,7 +97,7 @@ void RtLog::Initialize(
     {
         auto console_sink = std::make_shared<ColorStdoutSinkMt>();
         console_sink->set_pattern("%^[%L][%H:%M:%S.%f]%$ %v");
-        m_instance.m_logger->sinks().push_back(console_sink);
+        m_instance.m_logger->sinks().emplace_back(std::move(console_sink));
     }
 
     // syslog sink
@@ -104,7 +105,7 @@ void RtLog::Initialize(
     {
         auto syslog_sink = std::make_shared<ColorSyslogSinkMt>(logName);
         syslog_sink->set_pattern("[%L][%H:%M:%S.%f] %v");
-        m_instance.m_logger->sinks().push_back(syslog_sink);
+        m_instance.m_logger->sinks().emplace_back(std::move(syslog_sink));
     }
     // basic file sink
     else if (!fileBasename.empty() && (fileBasename != "_STDOUT_"))
@@ -122,7 +123,7 @@ void RtLog::Initialize(
                 m_instance.m_logger->log(spdlog::level::err, "Cannot create directory '{}': {}", dname, ec.message());
             }
 
-            (void)remove(fileBasename.c_str());
+            (void)Utils::remove_regular_file(fileBasename);
             auto rtn = symlink(fname.c_str(), fileBasename.c_str());
             if (rtn < 0)
             {
@@ -130,18 +131,18 @@ void RtLog::Initialize(
                 if (m_instance.m_logger)
                 {
                     m_instance.m_logger->log(spdlog::level::warn,
-                        "Cannot create symlink '{}' → '{}': {}", fileBasename, fname, strerror(errno));
+                                             "Cannot create symlink '{}' → '{}': {}", fileBasename, fname, (const char *)strerror(errno));
                 }
             }
         }
 
-        auto file_sink = std::make_shared<BasicFileSinkMt>(filename, maxFileSize, maxFiles, truncate);
+        auto file_sink = std::make_shared<BasicFileSinkMt>(std::move(filename), maxFileSize, maxFiles, truncate);
         file_sink->set_pattern("%^[%L][%H:%M:%S.%f]%$ %v");
-        m_instance.m_logger->sinks().push_back(file_sink);
+        m_instance.m_logger->sinks().emplace_back(std::move(file_sink));
     }
 
     spdlog::set_default_logger(m_instance.m_logger);
-    m_instance.m_timebase   = TimeBase::Capture();
+    m_instance.m_timebase = TimeBase::Capture();
     m_instance.m_patternStr = "%^[%L][%H:%M:%S.%f]%$ %v";
     m_instance.m_contBufLen = 0;
 
@@ -154,9 +155,9 @@ void RtLog::Initialize(
     m_instance.m_logThreadInfo->threadInfo.procFuncArg = nullptr;
 
     m_instance.m_logThreadRun.store(true, std::memory_order_release);
-    int result = Thread::CreateThread(m_instance.m_logThreadInfo->threadInfo, 
-                                    (m_instance.m_logThreadInfo->threadInfo.priority > 0) ? true : false, 
-                                    false);
+    int result = Thread::CreateThread(m_instance.m_logThreadInfo->threadInfo,
+                                      (m_instance.m_logThreadInfo->threadInfo.priority > 0) ? true : false,
+                                      false);
     if (result == 0)
     {
         m_instance.m_initialized.store(true, std::memory_order_release);
@@ -164,7 +165,7 @@ void RtLog::Initialize(
     else
     {
         m_instance.m_logThreadRun.store(false, std::memory_order_release);
-        m_instance.m_logger->log(spdlog::level::err, "Cannot create log thread: {}", strerror(errno));
+        m_instance.m_logger->log(spdlog::level::err, "Cannot create log thread: {}", (const char *)strerror(errno));
     }
 }
 
@@ -179,18 +180,19 @@ void RtLog::Create(
     auto &inst = Instance();
     auto logger = std::make_shared<spdlog::logger>(logName);
     logger->sinks().clear();
+    logger->sinks().reserve(2);
 
     if (fileBasename == "_STDOUT_")
     {
         auto console_sink = std::make_shared<ColorStdoutSinkMt>();
         console_sink->set_pattern("%^[%L][%H:%M:%S.%f]%$ %v");
-        logger->sinks().push_back(console_sink);
+        logger->sinks().emplace_back(std::move(console_sink));
     }
     else if (fileBasename == "_SYSLOG_")
     {
         auto syslog_sink = std::make_shared<ColorSyslogSinkMt>(logName);
         syslog_sink->set_pattern("[%L][%H:%M:%S.%f] %v");
-        logger->sinks().push_back(syslog_sink);
+        logger->sinks().emplace_back(std::move(syslog_sink));
     }
     else
     {
@@ -207,23 +209,23 @@ void RtLog::Create(
                 inst.m_logger->log(spdlog::level::err, "Cannot create directory '{}': {}", dname, ec.message());
             }
 
-            (void)remove(fileBasename.c_str());
+            (void)Utils::remove_regular_file(fileBasename);
             auto rtn = symlink(fname.c_str(), fileBasename.c_str());
             if (rtn < 0)
             {
                 if (inst.m_logger)
                 {
                     inst.m_logger->log(spdlog::level::warn,
-                        "Cannot create symlink '{}' -> '{}': {}", fileBasename, fname, strerror(errno));
+                                       "Cannot create symlink '{}' -> '{}': {}", fileBasename, fname, (const char *)strerror(errno));
                 }
             }
         }
-        auto file_sink = std::make_shared<BasicFileSinkMt>(filename, maxFileSize, maxFiles, truncate);
+        auto file_sink = std::make_shared<BasicFileSinkMt>(std::move(filename), maxFileSize, maxFiles, truncate);
         file_sink->set_pattern("%^[%L][%H:%M:%S.%f]%$ %v");
-        logger->sinks().push_back(file_sink);
+        logger->sinks().emplace_back(std::move(file_sink));
     }
 
-    spdlog::register_logger(logger);
+    spdlog::register_logger(std::move(logger));
 
     // Register named logger level in RT-safe array.
     // Create() is expected to be called at startup before RT tasks start.
@@ -262,7 +264,7 @@ void RtLog::Terminate()
     {
         m_instance.m_logThreadInfo->threadInfo.id = {};
         m_instance.DrainAll();
-        m_instance.FlushContLines(true);  // flush any pending LOG_CONT output
+        m_instance.FlushContLines(true); // flush any pending LOG_CONT output
     }
 
     // Stop TUI if enabled
@@ -288,7 +290,8 @@ void RtLog::Terminate()
     // Fix: explicitly flush all sinks, call shutdown() to drop the registry
     // reference, then reset m_logger to trigger the sink destructor here — its
     // blocking final flush completes before Terminate() returns.
-    spdlog::apply_all([](std::shared_ptr<spdlog::logger> l) { l->flush(); });
+    spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &l)
+                      { l->flush(); });
     spdlog::shutdown();
     m_instance.m_logger.reset();
 }
@@ -331,37 +334,37 @@ void RtLog::SetLogLevel(const std::string &logger_name, LogLevel lvl)
 void RtLog::SetLogPattern(LogPattern pattern, const std::string &delimiter)
 {
     std::string pattern_str = "%^";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::type))      ? std::string("%L") + delimiter :
-                   (pattern & static_cast<LogPattern>(LogPatternFlag::type_long)) ? std::string("%l") + delimiter : "";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::date))      ? std::string("%Y-%m-%d") + delimiter :
-                   (pattern & static_cast<LogPattern>(LogPatternFlag::time))      ? std::string("%H:%M:%S.%f") + delimiter :
-                   (pattern & static_cast<LogPattern>(LogPatternFlag::datetime))  ? std::string("%Y-%m-%d %H:%M:%S.%f") + delimiter :
-                   (pattern & static_cast<LogPattern>(LogPatternFlag::epoch))     ? std::string("%E.%f") + delimiter : "";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::elapsed))   ? std::string("%8i") + delimiter : "";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::name))      ? std::string("%n") + delimiter : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::type)) ? std::string("%L") + delimiter : (pattern & static_cast<LogPattern>(LogPatternFlag::type_long)) ? std::string("%l") + delimiter
+                                                                                                                                                                              : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::date)) ? std::string("%Y-%m-%d") + delimiter : (pattern & static_cast<LogPattern>(LogPatternFlag::time))   ? std::string("%H:%M:%S.%f") + delimiter
+                                                                                                                 : (pattern & static_cast<LogPattern>(LogPatternFlag::datetime)) ? std::string("%Y-%m-%d %H:%M:%S.%f") + delimiter
+                                                                                                                 : (pattern & static_cast<LogPattern>(LogPatternFlag::epoch))    ? std::string("%E.%f") + delimiter
+                                                                                                                                                                                 : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::elapsed)) ? std::string("%8i") + delimiter : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::name)) ? std::string("%n") + delimiter : "";
     pattern_str += "%$%v";
-    Sync();  // flush previous queued messages using old pattern
+    Sync(); // flush previous queued messages using old pattern
     auto &inst = Instance();
     inst.m_patternStr = pattern_str;
-    if (inst.m_logger) 
+    if (inst.m_logger)
     {
-        inst.m_logger->set_pattern(pattern_str);
+        inst.m_logger->set_pattern(std::move(pattern_str));
     }
 }
 
 void RtLog::SetLogPattern(const std::string &logger_name, LogPattern pattern, const std::string &delimiter)
 {
     std::string pattern_str = "%^";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::type))      ? std::string("%L") + delimiter :
-                    (pattern & static_cast<LogPattern>(LogPatternFlag::type_long)) ? std::string("%l") + delimiter : "";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::date))      ? std::string("%Y-%m-%d") + delimiter :
-                    (pattern & static_cast<LogPattern>(LogPatternFlag::time))      ? std::string("%H:%M:%S.%f") + delimiter :
-                    (pattern & static_cast<LogPattern>(LogPatternFlag::datetime))  ? std::string("%Y-%m-%d %H:%M:%S.%f") + delimiter :
-                    (pattern & static_cast<LogPattern>(LogPatternFlag::epoch))     ? std::string("%E.%f") + delimiter : "";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::elapsed))   ? std::string("%8i") + delimiter : "";
-    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::name))      ? std::string("%n") + delimiter : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::type)) ? std::string("%L") + delimiter : (pattern & static_cast<LogPattern>(LogPatternFlag::type_long)) ? std::string("%l") + delimiter
+                                                                                                                                                                              : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::date)) ? std::string("%Y-%m-%d") + delimiter : (pattern & static_cast<LogPattern>(LogPatternFlag::time))   ? std::string("%H:%M:%S.%f") + delimiter
+                                                                                                                 : (pattern & static_cast<LogPattern>(LogPatternFlag::datetime)) ? std::string("%Y-%m-%d %H:%M:%S.%f") + delimiter
+                                                                                                                 : (pattern & static_cast<LogPattern>(LogPatternFlag::epoch))    ? std::string("%E.%f") + delimiter
+                                                                                                                                                                                 : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::elapsed)) ? std::string("%8i") + delimiter : "";
+    pattern_str += (pattern & static_cast<LogPattern>(LogPatternFlag::name)) ? std::string("%n") + delimiter : "";
     pattern_str += "%$%v";
-    Sync();  // drain queued messages and flush all sinks before changing the pattern
+    Sync(); // drain queued messages and flush all sinks before changing the pattern
     std::shared_ptr<spdlog::logger> logger = spdlog::get(logger_name);
     if (logger)
     {
@@ -370,16 +373,16 @@ void RtLog::SetLogPattern(const std::string &logger_name, LogPattern pattern, co
         // sink buffer would be flushed later with new-pattern messages appended,
         // mixing two formats in the output.
         logger->flush();
-        logger->set_pattern(pattern_str);
+        logger->set_pattern(std::move(pattern_str));
     }
 }
 
 void RtLog::SetLogPattern(const std::string &raw_pattern)
 {
-    Sync();  // flush previous queued messages using old pattern
+    Sync(); // flush previous queued messages using old pattern
     auto &inst = Instance();
     inst.m_patternStr = raw_pattern;
-    if (inst.m_logger) 
+    if (inst.m_logger)
     {
         inst.m_logger->set_pattern(raw_pattern);
     }
@@ -387,18 +390,13 @@ void RtLog::SetLogPattern(const std::string &raw_pattern)
 
 void RtLog::SetLogPattern(const std::string &logger_name, const std::string &raw_pattern)
 {
-    Sync();  // drain queued messages and flush all sinks before changing the pattern
+    Sync(); // drain queued messages and flush all sinks before changing the pattern
     std::shared_ptr<spdlog::logger> logger = spdlog::get(logger_name);
     if (logger)
     {
         logger->flush();
         logger->set_pattern(raw_pattern);
     }
-}
-
-std::shared_ptr<Log::RtTui> RtLog::GetTui() const noexcept
-{
-    return m_tui;
 }
 
 char RtLog::GetPendingKey() const noexcept
@@ -432,8 +430,12 @@ void RtLog::TuiSetTextRowFmt(int layoutIdx, int groupIdx, int rowIdx, const char
     char buf[Log::RtTui::TUI_TEXT_ROW_LEN];
     va_list args;
     va_start(args, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, args);
+    int n = vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
+    if (n < 0)
+    {
+        buf[0] = '\0';
+    }
     m_tui->SetTextRow(layoutIdx, groupIdx, rowIdx, label, buf);
 }
 
@@ -496,13 +498,17 @@ void RtLog::Sync() noexcept
         {
             break;
         }
-        
-        struct timespec ts{0, 500000L};  // 500 μs
+
+        struct timespec ts
+        {
+            0, 500000L
+        }; // 500 μs
         clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, nullptr);
     }
 
     // Flush all registered logger sinks (default + any named loggers from Create())
-    spdlog::apply_all([](std::shared_ptr<spdlog::logger> l) { l->flush(); });
+    spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &l)
+                      { l->flush(); });
 }
 
 void RtLog::LogRaw(LogLevel lvl, const char *fmt, ...) noexcept
@@ -512,32 +518,49 @@ void RtLog::LogRaw(LogLevel lvl, const char *fmt, ...) noexcept
 
     // Timestamp in local time using cached UTC offset (no localtime_r, no mode switch).
     // write(STDERR_FILENO) below still causes a Xenomai secondary-mode switch.
-    struct timespec ts{};
-    clock_gettime(CLOCK_REALTIME, &ts);
+    struct timespec ts
+    {
+    };
+    (void)clock_gettime(CLOCK_REALTIME, &ts);
     auto local_sec = ts.tv_sec + s_tz_offset;
     auto sod = local_sec % 86400L;
-    int  hh  = (int)(sod / 3600);
-    int  mm  = (int)((sod % 3600) / 60);
-    int  ss  = (int)(sod % 60);
-    int  us  = (int)(ts.tv_nsec / 1000);
+    int hh = (int)(sod / 3600);
+    int mm = (int)((sod % 3600) / 60);
+    int ss = (int)(sod % 60);
+    int us = (int)(ts.tv_nsec / 1000);
 
     char lc;
-    switch (lvl) {
-        case spdlog::level::trace:    lc = 'T'; break;
-        case spdlog::level::debug:    lc = 'D'; break;
-        case spdlog::level::info:     lc = 'I'; break;
-        case spdlog::level::warn:     lc = 'W'; break;
-        case spdlog::level::err:      lc = 'E'; break;
-        case spdlog::level::critical: lc = 'C'; break;
-        default:                      lc = '?'; break;
+    switch (lvl)
+    {
+    case spdlog::level::trace:
+        lc = 'T';
+        break;
+    case spdlog::level::debug:
+        lc = 'D';
+        break;
+    case spdlog::level::info:
+        lc = 'I';
+        break;
+    case spdlog::level::warn:
+        lc = 'W';
+        break;
+    case spdlog::level::err:
+        lc = 'E';
+        break;
+    case spdlog::level::critical:
+        lc = 'C';
+        break;
+    default:
+        lc = '?';
+        break;
     }
 
     // Header: color-coded level + timestamp + bold [RAW] tag
     // SinkColorFor() is defined in the same dt namespace, no allocation
-    const char* color = SinkColorFor(lvl);
+    const char *color = SinkColorFor(lvl);
     int hdr = snprintf(buf, sizeof(buf),
-        "%s[%c][%02d:%02d:%02d.%06d]\033[0m\033[1m[RAW]\033[0m ",
-        color, lc, hh, mm, ss, us);
+                       "%s[%c][%02d:%02d:%02d.%06d]\033[0m\033[1m[RAW]\033[0m ",
+                       color, lc, hh, mm, ss, us);
     if (hdr < 0 || hdr >= (int)sizeof(buf))
     {
         hdr = 0;
@@ -567,10 +590,10 @@ void RtLog::LogRaw(LogLevel lvl, const char *fmt, ...) noexcept
 
     // Atomic write: messages ≤ PIPE_BUF (4096 B) are never interleaved on Linux
     ssize_t n = ::write(STDERR_FILENO, buf, total);
-    if (n < 0) {}   // NOP: write error is occurred but it don't needed to be reported
+    if (n < 0) {} // NOP: write error is occurred but it don't needed to be reported
 }
 
-void RtLog::LogRtV(LogLevel lvl, const char* format, va_list args) noexcept
+void RtLog::LogRtV(LogLevel lvl, const char *format, va_list args) noexcept
 {
     if (!m_initialized.load(std::memory_order_acquire))
     {
@@ -646,8 +669,7 @@ RtLog::QueueStats RtLog::GetQueueStats() const noexcept
         .current_size = size,
         .capacity = QueueType::Capacity(),
         .utilization_pct = (size * 100) / QueueType::Capacity(),
-        .total_drops = m_dropCount.load(std::memory_order_relaxed)
-    };
+        .total_drops = m_dropCount.load(std::memory_order_relaxed)};
 }
 
 void RtLog::Poll() noexcept
@@ -676,9 +698,10 @@ void RtLog::Poll() noexcept
     // preventing the last few messages before a quiet period from being stuck.
     const int64_t now_ns = MonoNow_ns();
     if (now_ns - m_lastFlush_ns >= RtLogConstant::FLUSH_INTERVAL_NS)
-    {   
+    {
         // FLUSH_INTERVAL_NS ms — flush all registered loggers (default + any named loggers from Create())
-        spdlog::apply_all([](std::shared_ptr<spdlog::logger> l) { l->flush(); });
+        spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &l)
+                          { l->flush(); });
         m_lastFlush_ns = now_ns;
     }
 
@@ -700,22 +723,25 @@ void RtLog::Poll() noexcept
 
     if (queueSizeAfter > QueueType::Capacity() / 2)
     {
-        interval_ns = 100'000L;   // 100 μs: queue >50% — drain as fast as possible
+        interval_ns = 100'000L; // 100 μs: queue >50% — drain as fast as possible
     }
     else if (count > 0 && queueSizeAfter >= queueSizeBefore)
     {
-        interval_ns = 100'000L;  // 100 μs: queue not shrinking after drain (falling behind)
+        interval_ns = 100'000L; // 100 μs: queue not shrinking after drain (falling behind)
     }
     else if (count > 0)
     {
-        interval_ns = 500'000L;  // 500 μs: draining normally
+        interval_ns = 500'000L; // 500 μs: draining normally
     }
     else
     {
-        interval_ns = RtLogConstant::POLL_INTERVAL_NS;  // 1 ms: idle (avoids 0>=0 false-positive)
+        interval_ns = RtLogConstant::POLL_INTERVAL_NS; // 1 ms: idle (avoids 0>=0 false-positive)
     }
 
-    struct timespec ts{0, interval_ns};
+    struct timespec ts
+    {
+        0, interval_ns
+    };
     clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, nullptr);
 }
 
@@ -725,10 +751,10 @@ void RtLog::FlushEntry(const Entry &entry) noexcept
     if (entry.loggerName[0] == CONT_ENTRY_MARKER)
     {
         size_t avail = CONT_BUF_SIZE - m_contBufLen;
-        size_t copy  = std::min(entry.msgLen, avail);
+        size_t copy = std::min(entry.msgLen, avail);
         std::memcpy(m_contBuf + m_contBufLen, entry.msg, copy);
         m_contBufLen += copy;
-        m_contLevel   = entry.level;
+        m_contLevel = entry.level;
         FlushContLines(false);
         return;
     }
@@ -762,15 +788,14 @@ void RtLog::FlushEntry(const Entry &entry) noexcept
         }
 
         auto wall_ns = m_timebase.ToWall_ns(entry.timeStamp_ns);
-        auto duration = std::chrono::nanoseconds(wall_ns);
-        auto tp = spdlog::log_clock::time_point(std::chrono::duration_cast<spdlog::log_clock::duration>(duration));
+        auto tp = spdlog::log_clock::time_point(
+            std::chrono::duration_cast<spdlog::log_clock::duration>(std::chrono::nanoseconds(wall_ns)));
 
         target->log(
             tp,
             spdlog::source_loc{},
             entry.level,
-            spdlog::string_view_t(entry.msg, entry.msgLen)
-        );
+            spdlog::string_view_t(entry.msg, entry.msgLen));
     }
     catch (...)
     {
@@ -782,24 +807,33 @@ void RtLog::FlushEntry(const Entry &entry) noexcept
 
 void RtLog::LogRtCont(LogLevel lvl, const char *msg, size_t msgLen) noexcept
 {
-    if (!m_initialized.load(std::memory_order_acquire)) return;
-    if (static_cast<int>(lvl) < m_level.load(std::memory_order_relaxed)) return;
+    if (!m_initialized.load(std::memory_order_acquire))
+    {
+        return;
+    }
+    if (static_cast<int>(lvl) < m_level.load(std::memory_order_relaxed))
+    {
+        return;
+    }
     Entry entry;
-    entry.level        = lvl;
+    entry.level = lvl;
     entry.timeStamp_ns = MonoNow_ns();
     entry.loggerName[0] = CONT_ENTRY_MARKER;
     entry.loggerName[1] = '\0';
     size_t len = std::min(msgLen, QueueType::MsgLen() - 1);
     std::memcpy(entry.msg, msg, len);
     entry.msg[len] = '\0';
-    entry.msgLen   = len;
+    entry.msgLen = len;
     Enqueue(entry);
 }
 
 void RtLog::FlushContLines(bool force) noexcept
 {
     static constexpr size_t IND = RtLogConstant::DEFAULT_CONT_INDENT;
-    if (!m_logger) return;
+    if (!m_logger)
+    {
+        return;
+    }
 
     size_t start = 0;
     while (start < m_contBufLen)
@@ -807,16 +841,16 @@ void RtLog::FlushContLines(bool force) noexcept
         char *nl = static_cast<char *>(std::memchr(m_contBuf + start, '\n', m_contBufLen - start));
 
         size_t lineLen;
-        bool   hadNl;
+        bool hadNl;
         if (nl)
         {
             lineLen = static_cast<size_t>(nl - (m_contBuf + start));
-            hadNl   = true;
+            hadNl = true;
         }
         else if (force)
         {
             lineLen = m_contBufLen - start;
-            hadNl   = false;
+            hadNl = false;
         }
         else
         {
@@ -908,7 +942,7 @@ std::tuple<std::string, std::string> RtLog::SplitByDirectory(const std::string &
     }
 
     // finally - return a valid directory and file path tuple
-    return {fname.substr(0, dirIndex + 1), fname.substr(dirIndex + 1)};   // '/' is included as directory name
+    return {fname.substr(0, dirIndex + 1), fname.substr(dirIndex + 1)}; // '/' is included as directory name
 }
 
 bool RtLog::EnsureDirectoryExistes(const std::string &dname, std::error_code &ec)
@@ -918,7 +952,9 @@ bool RtLog::EnsureDirectoryExistes(const std::string &dname, std::error_code &ec
         return true;
     }
 
-    struct stat st {};
+    struct stat st
+    {
+    };
     if (::stat(dname.c_str(), &st) == 0)
     {
         if (S_ISDIR(st.st_mode))
@@ -942,14 +978,15 @@ bool RtLog::EnsureDirectoryExistes(const std::string &dname, std::error_code &ec
 // ─── RtLog::LogRtStream ──────────────────────────────────────────────────────
 
 RtLog::LogRtStream::LogRtStream(LogLevel lvl) noexcept
-    : m_logLevel(lvl),
-      m_active(Instance().IsInitialized() && Instance().IsActiveLevel(lvl)),
-      m_pos(0)
+    : m_pos(0),
+      m_logLevel(lvl),
+      m_active(Instance().IsInitialized() && Instance().IsActiveLevel(lvl))
 {
     m_buf[0] = '\0';
 }
 
-RtLog::LogRtStream::~LogRtStream() noexcept {
+RtLog::LogRtStream::~LogRtStream() noexcept
+{
     if (m_active && !m_submitted && m_pos > 0)
     {
         Instance().LogRt(m_logLevel, "%.*s", (int)m_pos, m_buf);
@@ -959,10 +996,10 @@ RtLog::LogRtStream::~LogRtStream() noexcept {
 void RtLog::LogRtStream::Append(const char *src, size_t len) noexcept
 {
     size_t avail = BUF_LEN - 1 - m_pos;
-    size_t copy  = (len < avail) ? len : avail;
+    size_t copy = (len < avail) ? len : avail;
     memcpy(m_buf + m_pos, src, copy);
-    m_pos        += copy;
-    m_buf[m_pos]  = '\0';
+    m_pos += copy;
+    m_buf[m_pos] = '\0';
 }
 
 void RtLog::LogRtStream::AddTruncation() noexcept
@@ -1003,32 +1040,53 @@ int RtLog::LogRtStream::FormatIntState(long long val, bool is_signed) noexcept
     *p++ = '%';
 
     const int w = m_width;
-    m_width = 0;  // one-shot: reset before snprintf
+    m_width = 0; // one-shot: reset before snprintf
 
-    if (w > 0 && m_fillChar == '0') *p++ = '0';
-    if      (w >= 100) { *p++ = char('0' + w / 100); *p++ = char('0' + (w % 100) / 10); *p++ = char('0' + w % 10); }
-    else if (w >=  10) { *p++ = char('0' + w / 10);  *p++ = char('0' + w % 10); }
-    else if (w >    0) { *p++ = char('0' + w); }
+    if (w > 0 && m_fillChar == '0')
+    {
+        *p++ = '0';
+    }
+    if (w >= 100)
+    {
+        *p++ = char('0' + w / 100);
+        *p++ = char('0' + (w % 100) / 10);
+        *p++ = char('0' + w % 10);
+    }
+    else if (w >= 10)
+    {
+        *p++ = char('0' + w / 10);
+        *p++ = char('0' + w % 10);
+    }
+    else if (w > 0)
+    {
+        *p++ = char('0' + w);
+    }
 
-    *p++ = 'l'; *p++ = 'l';
+    *p++ = 'l';
+    *p++ = 'l';
     *p++ = m_hexMode ? 'X' : (is_signed ? 'd' : 'u');
-    *p   = '\0';
+    *p = '\0';
 
+    int n = 0;
     if (m_hexMode || !is_signed)
     {
-        return std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf,
-                             static_cast<unsigned long long>(val));
+        n = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf,
+                          static_cast<unsigned long long>(val));
     }
-    return std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, val);
+    else
+    {
+        n = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, val);
+    }
+    return (n < 0) ? -1 : n;
 }
 
 // ─── RtLog::NamedLogRtStream ─────────────────────────────────────────────────
 
 RtLog::NamedLogRtStream::NamedLogRtStream(const char *logName, LogLevel lvl) noexcept
-    : m_logLevel(lvl),
+    : m_pos(0),
+      m_logLevel(lvl),
       m_active(false),
-      m_submitted(false),
-      m_pos(0)
+      m_submitted(false)
 {
     strncpy(m_logName, logName, NAME_BUF_LEN - 1);
     m_logName[NAME_BUF_LEN - 1] = '\0';
@@ -1048,9 +1106,9 @@ RtLog::NamedLogRtStream::~NamedLogRtStream() noexcept
 void RtLog::NamedLogRtStream::Append(const char *src, size_t len) noexcept
 {
     size_t avail = BUF_LEN - 1 - m_pos;
-    size_t copy  = (len < avail) ? len : avail;
+    size_t copy = (len < avail) ? len : avail;
     memcpy(m_buf + m_pos, src, copy);
-    m_pos       += copy;
+    m_pos += copy;
     m_buf[m_pos] = '\0';
 }
 
@@ -1061,7 +1119,7 @@ void RtLog::NamedLogRtStream::AddTruncation() noexcept
         m_buf[m_pos++] = '.';
         m_buf[m_pos++] = '.';
         m_buf[m_pos++] = '.';
-        m_buf[m_pos]   = '\0';
+        m_buf[m_pos] = '\0';
     }
 }
 
@@ -1081,7 +1139,7 @@ void RtLog::NamedLogRtStream::CloseArray() noexcept
     if (m_pos + 1 < BUF_LEN)
     {
         m_buf[m_pos++] = ']';
-        m_buf[m_pos]   = '\0';
+        m_buf[m_pos] = '\0';
     }
 }
 
@@ -1092,24 +1150,47 @@ int RtLog::NamedLogRtStream::FormatIntState(long long val, bool is_signed) noexc
     *p++ = '%';
     const int w = m_width;
     m_width = 0;
-    if (w > 0 && m_fillChar == '0') *p++ = '0';
-    if      (w >= 100) { *p++ = char('0' + w / 100); *p++ = char('0' + (w % 100) / 10); *p++ = char('0' + w % 10); }
-    else if (w >=  10) { *p++ = char('0' + w / 10);  *p++ = char('0' + w % 10); }
-    else if (w >    0) { *p++ = char('0' + w); }
-    *p++ = 'l'; *p++ = 'l';
+    if (w > 0 && m_fillChar == '0')
+    {
+        *p++ = '0';
+    }
+    if (w >= 100)
+    {
+        *p++ = char('0' + w / 100);
+        *p++ = char('0' + (w % 100) / 10);
+        *p++ = char('0' + w % 10);
+    }
+    else if (w >= 10)
+    {
+        *p++ = char('0' + w / 10);
+        *p++ = char('0' + w % 10);
+    }
+    else if (w > 0)
+    {
+        *p++ = char('0' + w);
+    }
+    *p++ = 'l';
+    *p++ = 'l';
     *p++ = m_hexMode ? 'X' : (is_signed ? 'd' : 'u');
-    *p   = '\0';
+    *p = '\0';
+    int n = 0;
     if (m_hexMode || !is_signed)
-        return std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, static_cast<unsigned long long>(val));
-    return std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, val);
+    {
+        n = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, static_cast<unsigned long long>(val));
+    }
+    else
+    {
+        n = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, val);
+    }
+    return (n < 0) ? -1 : n;
 }
 
 // ─── RtLog::LogRtContStream ──────────────────────────────────────────────────
 
 RtLog::LogRtContStream::LogRtContStream(LogLevel lvl) noexcept
-    : m_logLevel(lvl),
-      m_active(Instance().IsInitialized() && Instance().IsActiveLevel(lvl)),
-      m_pos(0)
+    : m_pos(0),
+      m_logLevel(lvl),
+      m_active(Instance().IsInitialized() && Instance().IsActiveLevel(lvl))
 {
     m_buf[0] = '\0';
 }
@@ -1125,9 +1206,9 @@ RtLog::LogRtContStream::~LogRtContStream() noexcept
 void RtLog::LogRtContStream::Append(const char *src, size_t len) noexcept
 {
     size_t avail = BUF_LEN - 1 - m_pos;
-    size_t copy  = (len < avail) ? len : avail;
+    size_t copy = (len < avail) ? len : avail;
     std::memcpy(m_buf + m_pos, src, copy);
-    m_pos       += copy;
+    m_pos += copy;
     m_buf[m_pos] = '\0';
 }
 
@@ -1138,7 +1219,7 @@ void RtLog::LogRtContStream::AddTruncation() noexcept
         m_buf[m_pos++] = '.';
         m_buf[m_pos++] = '.';
         m_buf[m_pos++] = '.';
-        m_buf[m_pos]   = '\0';
+        m_buf[m_pos] = '\0';
     }
 }
 
@@ -1158,7 +1239,7 @@ void RtLog::LogRtContStream::CloseArray() noexcept
     if (m_pos + 1 < BUF_LEN)
     {
         m_buf[m_pos++] = ']';
-        m_buf[m_pos]   = '\0';
+        m_buf[m_pos] = '\0';
     }
 }
 
@@ -1169,21 +1250,44 @@ int RtLog::LogRtContStream::FormatIntState(long long val, bool is_signed) noexce
     *p++ = '%';
     const int w = m_width;
     m_width = 0;
-    if (w > 0 && m_fillChar == '0') *p++ = '0';
-    if      (w >= 100) { *p++ = char('0' + w / 100); *p++ = char('0' + (w % 100) / 10); *p++ = char('0' + w % 10); }
-    else if (w >=  10) { *p++ = char('0' + w / 10);  *p++ = char('0' + w % 10); }
-    else if (w >    0) { *p++ = char('0' + w); }
-    *p++ = 'l'; *p++ = 'l';
+    if (w > 0 && m_fillChar == '0')
+    {
+        *p++ = '0';
+    }
+    if (w >= 100)
+    {
+        *p++ = char('0' + w / 100);
+        *p++ = char('0' + (w % 100) / 10);
+        *p++ = char('0' + w % 10);
+    }
+    else if (w >= 10)
+    {
+        *p++ = char('0' + w / 10);
+        *p++ = char('0' + w % 10);
+    }
+    else if (w > 0)
+    {
+        *p++ = char('0' + w);
+    }
+    *p++ = 'l';
+    *p++ = 'l';
     *p++ = m_hexMode ? 'X' : (is_signed ? 'd' : 'u');
-    *p   = '\0';
+    *p = '\0';
+    int n = 0;
     if (m_hexMode || !is_signed)
-        return std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, static_cast<unsigned long long>(val));
-    return std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, val);
+    {
+        n = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, static_cast<unsigned long long>(val));
+    }
+    else
+    {
+        n = std::snprintf(&m_buf[m_pos], BUF_LEN - m_pos, fmtbuf, val);
+    }
+    return (n < 0) ? -1 : n;
 }
 
 // ─── Non-template operator<< for LogRtStream ─────────────────────────────────
 
-RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const char* str) noexcept
+RtLog::LogRtStream &RtLog::LogRtStream::operator<<(const char *str) noexcept
 {
     if (m_active && str)
     {
@@ -1231,16 +1335,28 @@ RtLog::LogRtStream &RtLog::LogRtStream::printf(const char *fmt, ...) noexcept
 // Other manipulators (std::oct, std::uppercase, …) are silently ignored.
 RtLog::LogRtStream &RtLog::LogRtStream::operator<<(std::ios_base &(*fn)(std::ios_base &)) noexcept
 {
-    if (!m_active) return *this;
-    if      (fn == std::hex) m_hexMode = true;
-    else if (fn == std::dec) m_hexMode = false;
+    if (!m_active)
+    {
+        return *this;
+    }
+    if (fn == std::hex)
+    {
+        m_hexMode = true;
+    }
+    else if (fn == std::dec)
+    {
+        m_hexMode = false;
+    }
     return *this;
 }
 
 // std::setw(n) — GCC/libstdc++: returns std::_Setw{_M_n}.
 RtLog::LogRtStream &RtLog::LogRtStream::operator<<(decltype(std::setw(0)) w) noexcept
 {
-    if (m_active) m_width = w._M_n;
+    if (m_active)
+    {
+        m_width = w._M_n;
+    }
     return *this;
 }
 
@@ -1248,7 +1364,10 @@ RtLog::LogRtStream &RtLog::LogRtStream::operator<<(decltype(std::setw(0)) w) noe
 // Only '0' and ' ' (default) take effect; other chars are accepted but fall back to space.
 RtLog::LogRtStream &RtLog::LogRtStream::operator<<(decltype(std::setfill(' ')) f) noexcept
 {
-    if (m_active) m_fillChar = f._M_c;
+    if (m_active)
+    {
+        m_fillChar = f._M_c;
+    }
     return *this;
 }
 
@@ -1277,7 +1396,7 @@ RtLog::NamedLogRtStream &RtLog::NamedLogRtStream::operator<<(char c) noexcept
     if (m_active && m_pos + 1 < BUF_LEN)
     {
         m_buf[m_pos++] = c;
-        m_buf[m_pos]   = '\0';
+        m_buf[m_pos] = '\0';
     }
     return *this;
 }
@@ -1340,13 +1459,19 @@ RtLog::NamedLogRtStream &RtLog::NamedLogRtStream::printf(const char *fmt, ...) n
 
 RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(const char *str) noexcept
 {
-    if (m_active && str) Append(str, strnlen(str, BUF_LEN));
+    if (m_active && str)
+    {
+        Append(str, strnlen(str, BUF_LEN));
+    }
     return *this;
 }
 
 RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(const std::string &str) noexcept
 {
-    if (m_active) Append(str.c_str(), str.size());
+    if (m_active)
+    {
+        Append(str.c_str(), str.size());
+    }
     return *this;
 }
 
@@ -1355,44 +1480,68 @@ RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(char c) noexcept
     if (m_active && m_pos + 1 < BUF_LEN)
     {
         m_buf[m_pos++] = c;
-        m_buf[m_pos]   = '\0';
+        m_buf[m_pos] = '\0';
     }
     return *this;
 }
 
 RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(std::ios_base &(*fn)(std::ios_base &)) noexcept
 {
-    if (!m_active) return *this;
-    if      (fn == std::hex) m_hexMode = true;
-    else if (fn == std::dec) m_hexMode = false;
+    if (!m_active)
+    {
+        return *this;
+    }
+    if (fn == std::hex)
+    {
+        m_hexMode = true;
+    }
+    else if (fn == std::dec)
+    {
+        m_hexMode = false;
+    }
     return *this;
 }
 
 RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(decltype(std::setw(0)) w) noexcept
 {
-    if (m_active) m_width = w._M_n;
+    if (m_active)
+    {
+        m_width = w._M_n;
+    }
     return *this;
 }
 
 RtLog::LogRtContStream &RtLog::LogRtContStream::operator<<(decltype(std::setfill(' ')) f) noexcept
 {
-    if (m_active) m_fillChar = f._M_c;
+    if (m_active)
+    {
+        m_fillChar = f._M_c;
+    }
     return *this;
 }
 
 RtLog::LogRtContStream &RtLog::LogRtContStream::printf(const char *fmt, ...) noexcept
 {
-    if (!m_active || !fmt) return *this;
+    if (!m_active || !fmt)
+    {
+        return *this;
+    }
     size_t avail = BUF_LEN - m_pos;
-    if (avail == 0) return *this;
+    if (avail == 0)
+    {
+        return *this;
+    }
     va_list args;
     va_start(args, fmt);
     int n = std::vsnprintf(m_buf + m_pos, avail, fmt, args);
     va_end(args);
-    if (n > 0) m_pos += std::min(static_cast<size_t>(n), avail - 1);
+    if (n > 0)
+    {
+        m_pos += std::min(static_cast<size_t>(n), avail - 1);
+    }
     m_buf[m_pos] = '\0';
     return *this;
 }
 
-}   // namespace Log
-}   // namespace dt
+} // namespace Log
+} // namespace dt

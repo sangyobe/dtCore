@@ -42,7 +42,7 @@ int main(int argc, const char **argv)
             {
             case 'Q':
             case 'q':
-                bRun.store(false);
+                (void)bRun.exchange(false);
                 break;
             case 'R':
             case 'r':

@@ -82,10 +82,10 @@ public:
     long GetElapsedTime_nsec(void);
 
 private:
-    bool bStart;
-    double elapsedTime_msec;
-    double elapsedTime_usec;
-    long elapsedTime_nsec;
+    bool bStart{false};
+    double elapsedTime_msec{0.0};
+    double elapsedTime_usec{0.0};
+    long elapsedTime_nsec{0};
     struct timespec startTime;
     struct timespec endTime;
 };

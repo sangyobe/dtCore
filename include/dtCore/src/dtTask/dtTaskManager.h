@@ -11,13 +11,13 @@
  *
  */
 
-#include <string>
+#include "dtTask.h"
+#include <atomic>
 #include <memory>
+#include <mutex>
+#include <string>
 #include <thread>
 #include <unordered_map>
-#include <mutex>
-#include <atomic>
-#include "dtTask.h"
 
 namespace dt
 {

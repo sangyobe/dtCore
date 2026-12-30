@@ -11,8 +11,8 @@
  *
  */
 
-#include <grpcpp/grpcpp.h>
 #include "dtRpcSession.h"
+#include <grpcpp/grpcpp.h>
 
 namespace dt
 {
@@ -23,12 +23,9 @@ class ClientSession : public Session
 {
 public:
     ClientSession(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq)
-        : Session()
-        , _stub(stub)
-        , _cq(cq)
-        , _session_state(SessionState::WAIT_CONNECT)
+        : Session(), _stub(stub), _cq(cq), _session_state(SessionState::WAIT_CONNECT)
     {
     }
     virtual ~ClientSession() = default;
@@ -73,7 +70,7 @@ protected:
     grpc::ClientContext _client_ctx;
     grpc::Status _call_status;
     // std::mutex _proc_mtx;
-    
+
     SessionState _session_state;
 
 private: // deleted default copy&assignment constructors

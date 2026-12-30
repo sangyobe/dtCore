@@ -11,8 +11,8 @@
  *
  */
 
-#include <dtCore/dtLog>
 #include "dtRpcServerSession.h"
+#include <dtCore/dtLog>
 
 namespace dt
 {
@@ -25,11 +25,10 @@ class ActionServer : public ServerSession
 public:
     ActionServer(
         Server *server,
-        grpc::Service *service, 
-        grpc::CompletionQueue* cq_call, 
-        grpc::ServerCompletionQueue* cq_ntfy)
-        : ServerSession(server, service, cq_call, cq_ntfy)
-        , _responder(&_server_ctx)
+        grpc::Service *service,
+        grpc::CompletionQueue *cq_call,
+        grpc::ServerCompletionQueue *cq_ntfy)
+        : ServerSession(server, service, cq_call, cq_ntfy), _responder(&_server_ctx)
     {
     }
     virtual ~ActionServer() = default;

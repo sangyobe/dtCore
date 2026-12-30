@@ -23,7 +23,7 @@ class ServiceClient : public ClientSession
 {
 public:
     ServiceClient(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq)
         : ClientSession(stub, cq)
     {
@@ -34,7 +34,7 @@ public:
     {
         if (!_call_status.ok())
         {
-            // std::cout << "ServiceClient: rpc failed with error code(" << _call_status.error_code() << "): " 
+            // std::cout << "ServiceClient: rpc failed with error code(" << _call_status.error_code() << "): "
             //           << _call_status.error_message() << std::endl;
             _session_state = SessionState::FINISHED;
             return false;

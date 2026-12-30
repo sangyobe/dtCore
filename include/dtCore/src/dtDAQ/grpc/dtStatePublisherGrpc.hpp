@@ -21,12 +21,12 @@
 
 #include <chrono>
 #include <cmath>
+#include <deque>
 #include <iostream>
 #include <memory>
+#include <pthread.h>
 #include <string>
 #include <thread>
-#include <deque>
-#include <pthread.h>
 
 #include "dtProto/Service.grpc.pb.h"
 
@@ -39,12 +39,12 @@ namespace DAQ
 
 template <typename StateType>
 class StatePublisherGrpc : public DataSinkPB<StateType>
-{ 
+{
 public:
     StatePublisherGrpc(const std::string &topic_name, const std::string &server_address, int queue_size = -1);
     ~StatePublisherGrpc();
 
-    void Publish(StateType& msg);
+    void Publish(StateType &msg);
 
 protected:
     void Run();
@@ -54,25 +54,27 @@ protected:
     bool AddSession();
     void RemoveSession(uint64_t session_id);
 
-    class Session {
+    class Session
+    {
     public:
         Session(StatePublisherGrpc<StateType> *server, dtproto::dtService::AsyncService *service, grpc::ServerCompletionQueue *cq);
         Session() = delete;
         virtual ~Session();
         virtual void OnCompletionEvent();
-        virtual void Publish(StateType& msg);
+        virtual void Publish(StateType &msg);
         uint64_t GetId();
         void TryCancelCallAndShutdown();
 
     protected:
         uint64_t _id;
         StatePublisherGrpc<StateType> *_server;
-        dtproto::dtService::AsyncService* _service;
-        grpc::ServerCompletionQueue* _cq;
+        dtproto::dtService::AsyncService *_service;
+        grpc::ServerCompletionQueue *_cq;
         grpc::ServerContext _ctx;
         std::mutex _proc_mtx;
 
-        enum class CallState {
+        enum class CallState
+        {
             WAIT_CONNECT,
             READY_TO_WRITE,
             WAIT_WRITE_DONE,
@@ -93,7 +95,6 @@ protected:
         static uint64_t AllocSessionId();
     };
 
-
     friend class Session;
 
 protected:
@@ -102,14 +103,14 @@ protected:
     std::unique_ptr<grpc::Server> _server;
     std::unique_ptr<grpc::ServerCompletionQueue> _cq;
     dtproto::dtService::AsyncService _service;
-    std::atomic<bool> _running {false};
+    std::atomic<bool> _running{false};
 #if defined(_WIN32) || defined(__CYGWIN__)
     std::thread _rpc_thread;
 #else
     pthread_t _rpc_thread;
-#endif    
+#endif
     std::mutex _session_mtx;
-    std::unordered_map<uint64_t, std::shared_ptr<Session> > _sessions;
+    std::unordered_map<uint64_t, std::shared_ptr<Session>> _sessions;
     int _msg_queue_size;
 };
 
@@ -126,7 +127,7 @@ uint64_t StatePublisherGrpc<StateType>::Session::AllocSessionId()
 template <typename StateType>
 StatePublisherGrpc<StateType>::Session::Session(StatePublisherGrpc<StateType> *server, dtproto::dtService::AsyncService *service, grpc::ServerCompletionQueue *cq)
     : _server(server), _service(service), _cq(cq), _call_state(CallState::WAIT_CONNECT), _responder(&_ctx)
-{    
+{
     _id = AllocSessionId();
     // LOG(INFO) << "Session id: " << _id;
 
@@ -134,22 +135,40 @@ StatePublisherGrpc<StateType>::Session::Session(StatePublisherGrpc<StateType> *s
     int rtn;
     pthread_mutexattr_t mtx_attr;
     rtn = pthread_mutexattr_init(&mtx_attr);
-    if (rtn) printf("error: pthread_mutexattr_init (%d)\n\n", rtn);
-    
+    if (rtn)
+    {
+        printf("error: pthread_mutexattr_init (%d)\n\n", rtn);
+    }
+
     rtn = pthread_mutexattr_setprotocol(&mtx_attr, PTHREAD_PRIO_NONE);
-    if (rtn) printf("error: pthread_mutexattr_setprotocol (%d)\n\n", rtn);
+    if (rtn)
+    {
+        printf("error: pthread_mutexattr_setprotocol (%d)\n\n", rtn);
+    }
 
     rtn = pthread_mutexattr_setpshared(&mtx_attr, PTHREAD_PROCESS_SHARED);
-    if (rtn) printf("error: pthread_mutexattr_setpshared (%d)\n\n", rtn);
+    if (rtn)
+    {
+        printf("error: pthread_mutexattr_setpshared (%d)\n\n", rtn);
+    }
 
     rtn = pthread_mutexattr_settype(&mtx_attr, PTHREAD_MUTEX_RECURSIVE);
-    if (rtn) printf("error: pthread_mutexattr_settype (%d)\n\n", rtn);
-    
+    if (rtn)
+    {
+        printf("error: pthread_mutexattr_settype (%d)\n\n", rtn);
+    }
+
     rtn = pthread_mutexattr_setprioceiling(&mtx_attr, 99);
-    if (rtn) printf("error: pthread_mutexattr_setprioceiling (%d)\n\n", rtn);
-    
+    if (rtn)
+    {
+        printf("error: pthread_mutexattr_setprioceiling (%d)\n\n", rtn);
+    }
+
     rtn = pthread_mutex_init(_proc_mtx.native_handle(), &mtx_attr);
-    if (rtn) printf("error: pthread_mutex_init (%d)\n\n", rtn);
+    if (rtn)
+    {
+        printf("error: pthread_mutex_init (%d)\n\n", rtn);
+    }
 
     _service->RequestPublishState(&_ctx, &_request, &_responder, _cq, _cq, this);
     _call_state = CallState::WAIT_CONNECT;
@@ -165,32 +184,38 @@ StatePublisherGrpc<StateType>::Session::~Session()
 template <typename StateType>
 void StatePublisherGrpc<StateType>::Session::OnCompletionEvent()
 {
-    if (_call_state == CallState::WAIT_CONNECT) {
+    if (_call_state == CallState::WAIT_CONNECT)
+    {
         // LOG(INFO) << "NEW PublishState() service call.";
         _server->AddSession();
         {
             std::lock_guard<std::mutex> lock(_proc_mtx);
             _call_state = CallState::READY_TO_WRITE;
         }
-    } 
-    else if (_call_state == CallState::WAIT_WRITE_DONE) {
+    }
+    else if (_call_state == CallState::WAIT_WRITE_DONE)
+    {
         // LOG(INFO) << "Write done.";
         std::lock_guard<std::mutex> lock(_proc_mtx);
-        if (!_msg_queue.empty()) {
+        if (!_msg_queue.empty())
+        {
             _call_state = CallState::WAIT_WRITE_DONE;
             _responder.Write(_msg_queue.front(), this);
             _msg_queue.pop_front();
         }
-        else {
+        else
+        {
             _call_state = CallState::READY_TO_WRITE;
         }
     }
-    else if (_call_state == CallState::WAIT_FINISH) {
+    else if (_call_state == CallState::WAIT_FINISH)
+    {
         // LOG(INFO) << "Finalize PublishState() service.";
         //_call_state = CallState::FINISHED;
         _server->RemoveSession(_id);
     }
-    else {
+    else
+    {
         // LOG(ERROR) << "Invalid session status (" << static_cast<int>(_call_state) << ")";
         // GPR_ASSERT(false && "Invalid Session Status.");
     }
@@ -200,19 +225,23 @@ template <typename StateType>
 void StatePublisherGrpc<StateType>::Session::Publish(StateType &msg)
 {
     std::lock_guard<std::mutex> lock(_proc_mtx);
-    
-    if (_call_state == CallState::WAIT_WRITE_DONE) {
+
+    if (_call_state == CallState::WAIT_WRITE_DONE)
+    {
         // LOG(INFO) << "StreamStateSession<" << _id << ">::Queue(" << _msg_seq << ")";
-        if (_server->_msg_queue_size == 0) {
+        if (_server->_msg_queue_size == 0)
+        {
             return; // delete this message !
         }
-        else if (_server->_msg_queue_size > 0 && _msg_queue.size() >= (uint32_t)(_server->_msg_queue_size)) {
+        else if (_server->_msg_queue_size > 0 && _msg_queue.size() >= (uint32_t)(_server->_msg_queue_size))
+        {
             _msg_queue.pop_front(); // delete the oldest message.
         }
         _msg.mutable_state()->PackFrom(msg);
         _msg_queue.push_back(_msg);
     }
-    else if (_call_state == CallState::READY_TO_WRITE) {
+    else if (_call_state == CallState::READY_TO_WRITE)
+    {
         // LOG(INFO) << "StreamStateSession<" << _id << ">::Write(" << _msg_seq << ")";
         _msg.mutable_state()->PackFrom(msg);
         _call_state = CallState::WAIT_WRITE_DONE;
@@ -222,17 +251,18 @@ void StatePublisherGrpc<StateType>::Session::Publish(StateType &msg)
 
 template <typename StateType>
 uint64_t StatePublisherGrpc<StateType>::Session::GetId()
-{ 
-    return _id; 
+{
+    return _id;
 }
 
 template <typename StateType>
 void StatePublisherGrpc<StateType>::Session::TryCancelCallAndShutdown()
 {
-    //std::lock_guard<std::mutex> lock(_proc_mtx);
+    // std::lock_guard<std::mutex> lock(_proc_mtx);
     if (_call_state != CallState::WAIT_CONNECT &&
         _call_state != CallState::WAIT_FINISH &&
-        _call_state != CallState::FINISHED) {
+        _call_state != CallState::FINISHED)
+    {
         _ctx.TryCancel();
 
         // LOG(INFO) << "Finishing<" << _id << ">.";
@@ -274,7 +304,8 @@ template <typename StateType>
 void StatePublisherGrpc<StateType>::Publish(StateType &msg)
 {
     std::lock_guard<std::mutex> lock(_session_mtx);
-    for (auto it : _sessions) {
+    for (auto it : _sessions)
+    {
         it.second->Publish(msg);
     }
 }
@@ -303,7 +334,8 @@ void StatePublisherGrpc<StateType>::Stop()
 
     {
         std::lock_guard<std::mutex> lock(_session_mtx);
-        for (auto it : _sessions) {
+        for (auto it : _sessions)
+        {
             it.second->TryCancelCallAndShutdown();
         }
         //_sessions.clear();
@@ -321,7 +353,7 @@ void StatePublisherGrpc<StateType>::Stop()
     if (_rpc_thread)
     {
         pthread_join(_rpc_thread, nullptr);
-        _rpc_thread = (pthread_t)nullptr;
+        _rpc_thread = (pthread_t) nullptr;
     }
 #endif
     // LOG(INFO) << "Server shutdown.";
@@ -336,7 +368,8 @@ void StatePublisherGrpc<StateType>::Run()
     // rpc event "read done / write done / close(already connected)" call-back by this call completion queue
     // rpc event "new connection / close(waiting for connect)" call-back by this notification completion queue
 #if defined(_WIN32) || defined(__CYGWIN__)
-    _rpc_thread = std::thread([this] {
+    _rpc_thread = std::thread([this]
+                              {
         // LOG(INFO) << "RPC new-call handler()";
         void *tag;
         bool ok;
@@ -352,12 +385,12 @@ void StatePublisherGrpc<StateType>::Run()
             {
                 static_cast<StatePublisherGrpc<StateType>::Session *>(tag)->TryCancelCallAndShutdown();
             }
-        }
-    });
+        } });
 #else
     pthread_create(
         &_rpc_thread, NULL,
-        [](void *arg) -> void * {
+        [](void *arg) -> void *
+        {
             StatePublisherGrpc<StateType> *server = (StatePublisherGrpc<StateType> *)arg;
 
             // LOG(INFO) << "RPC new-call handler()";
@@ -366,7 +399,7 @@ void StatePublisherGrpc<StateType>::Run()
             while (server->_cq->Next(&tag, &ok))
             {
                 // LOG(INFO) << "CQ_CALL(" << (ok ? "true" : "false") << ")";
-                //GPR_ASSERT(ok);
+                // GPR_ASSERT(ok);
                 if (ok)
                 {
                     static_cast<StatePublisherGrpc<StateType>::Session *>(tag)->OnCompletionEvent();

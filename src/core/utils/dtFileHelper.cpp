@@ -2,17 +2,20 @@
 #include "dtCore/src/dtUtils/dtFileHelper.h"
 #include "dtCore/src/dtUtils/dtStringHelper.h"
 
-#include <string>
-#include <tuple>
 #include <chrono>
+#include <fcntl.h>
+#include <stdexcept>
+#include <string>
 #include <sys/stat.h>
+#include <tuple>
+#include <unistd.h>
 
 #if !defined(DTCORE_FOLDER_SEPS)
-    #ifdef _WIN32
-        #define DTCORE_FOLDER_SEPS "\\/"
-    #else
-        #define DTCORE_FOLDER_SEPS "/"
-    #endif
+#ifdef _WIN32
+#define DTCORE_FOLDER_SEPS "\\/"
+#else
+#define DTCORE_FOLDER_SEPS "/"
+#endif
 #endif
 
 namespace dt
@@ -31,7 +34,8 @@ bool path_exists(const std::string &filename)
 #endif
 }
 
-bool mkdir_(const std::string &path) {
+bool mkdir_(const std::string &path)
+{
 #ifdef _WIN32
     return ::_mkdir(path.c_str()) == 0;
 #else
@@ -60,34 +64,36 @@ std::tuple<std::string, std::string> split_by_directory(const std::string &fname
     }
 
     // finally - return a valid directory and file path tuple
-    return std::make_tuple(fname.substr(0, dir_index+1), fname.substr(dir_index+1)); // '/' is included as directory name
+    return std::make_tuple(fname.substr(0, dir_index + 1), fname.substr(dir_index + 1)); // '/' is included as directory name
 }
 
 /**
  * split file path into file path and its file extension.
- * 
+ *
  * "file.txt" => ("file", ".txt")
  * "file" => ("file", "")
  * "file." => ("file.", "")
  * "/dir1/dir2/file.txt" => ("/dir1/dir2/file", ".txt")
- * 
+ *
  * the starting dot in filenames is ignored (hidden files):
  * ".file" => (".file". "")
  * "dir/.file" => ("dir/.file", "")
  * "dir/.file.txt" => ("dir/.file", ".txt")
  */
-std::tuple<std::string, std::string> split_by_extension(const std::string &fname) 
+std::tuple<std::string, std::string> split_by_extension(const std::string &fname)
 {
     auto ext_index = fname.rfind('.');
 
     // no valid extension found - return whole path and empty string as extension
-    if (ext_index == std::string::npos || ext_index == 0 || ext_index == fname.size() - 1) {
+    if (ext_index == std::string::npos || ext_index == 0 || ext_index == fname.size() - 1)
+    {
         return std::make_tuple(fname, std::string());
     }
 
     // treat cases like "/etc/rc.d/somelogfile or "/abc/.hiddenfile"
     auto folder_index = fname.find_last_of(DTCORE_FOLDER_SEPS);
-    if (folder_index != std::string::npos && folder_index >= ext_index - 1) {
+    if (folder_index != std::string::npos && folder_index >= ext_index - 1)
+    {
         return std::make_tuple(fname, std::string());
     }
 
@@ -98,7 +104,7 @@ std::tuple<std::string, std::string> split_by_extension(const std::string &fname
 /**
  * append datetime to given filename
  */
-std::string annotate_filename_datetime(const std::string file_basename)
+std::string annotate_filename_datetime(const std::string &file_basename)
 {
     std::string basename, ext, filename;
 
@@ -109,11 +115,11 @@ std::string annotate_filename_datetime(const std::string file_basename)
 #else
     ::localtime_r(&tnow, &now_tm);
 #endif
-    
+
     std::tie(basename, ext) = split_by_extension(file_basename);
 
     filename = string_format("%s_%04d-%02d-%02d_%02d-%02d-%02d%s", basename.c_str(), now_tm.tm_year + 1900, now_tm.tm_mon + 1,
-        now_tm.tm_mday, now_tm.tm_hour, now_tm.tm_min, now_tm.tm_sec, ext.c_str());
+                             now_tm.tm_mday, now_tm.tm_hour, now_tm.tm_min, now_tm.tm_sec, ext.c_str());
 
     return filename;
 }
@@ -121,7 +127,7 @@ std::string annotate_filename_datetime(const std::string file_basename)
 /**
  * append index(number) to given filename
  */
-std::string annotate_filename_index(const std::string file_basename, std::size_t index)
+std::string annotate_filename_index(const std::string &file_basename, std::size_t index)
 {
     if (index == 0u)
     {
@@ -140,32 +146,56 @@ std::string annotate_filename_index(const std::string file_basename, std::size_t
  * create the given directory - and all directories leading to it
  * return true on success or if the directory already exists
  */
-bool create_dir(const std::string &path) {
-    if (path_exists(path)) {
+bool create_dir(const std::string &path)
+{
+    if (path_exists(path))
+    {
         return true;
     }
 
-    if (path.empty()) {
+    if (path.empty())
+    {
         return false;
     }
 
     size_t search_offset = 0;
-    do {
+    do
+    {
         auto token_pos = path.find_first_of(DTCORE_FOLDER_SEPS, search_offset);
         // treat the entire path as a folder if no folder separator not found
-        if (token_pos == std::string::npos) {
+        if (token_pos == std::string::npos)
+        {
             token_pos = path.size();
         }
 
         auto subdir = path.substr(0, token_pos);
 
-        if (!subdir.empty() && !path_exists(subdir) && !mkdir_(subdir)) {
-            return false;  // return error if failed creating dir
+        if (!subdir.empty() && !path_exists(subdir) && !mkdir_(subdir))
+        {
+            return false; // return error if failed creating dir
         }
         search_offset = token_pos + 1;
     } while (search_offset < path.size());
 
     return true;
+}
+
+/**
+ * remove the path only if it is a regular file or a symbolic link.
+ * return true if removed, false otherwise.
+ */
+bool remove_regular_file(const std::string &path) noexcept
+{
+    struct stat st;
+    if (lstat(path.c_str(), &st) != 0)
+    {
+        return false;
+    }
+    if (!S_ISREG(st.st_mode) && !S_ISLNK(st.st_mode))
+    {
+        return false;
+    }
+    return unlink(path.c_str()) == 0;
 }
 
 /**
@@ -175,8 +205,8 @@ bool create_dir(const std::string &path) {
 bool rename_file(const std::string &src_filename, const std::string &target_filename) noexcept
 {
     // try to delete the target file in case it already exists.
-    std::remove(target_filename.c_str());
-    return std::rename(src_filename.c_str(), target_filename.c_str()) == 0;
+    (void)remove_regular_file(target_filename);
+    return renameat(AT_FDCWD, src_filename.c_str(), AT_FDCWD, target_filename.c_str()) == 0;
 }
 
 /**
@@ -215,7 +245,7 @@ std::size_t filesize(FILE *f)
 {
     if (f == nullptr)
     {
-        throw("Failed getting file size. fd is null");
+        throw std::runtime_error("Failed getting file size. fd is null");
     }
 #if defined(_WIN32) && !defined(__CYGWIN__)
     int fd = ::_fileno(f);
@@ -257,8 +287,7 @@ std::size_t filesize(FILE *f)
     }
 #endif
 #endif
-    throw("Failed getting file size from fd");
-    return 0; // will not be reached.
+    throw std::runtime_error("Failed getting file size from fd");
 }
 
 } // namespace Utils

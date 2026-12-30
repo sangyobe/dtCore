@@ -22,13 +22,16 @@ namespace Utils
 class Lock
 {
 public:
-    bool lock() {
+    bool lock()
+    {
         bool expected = false;
         return _lock.compare_exchange_strong(expected, true);
     }
-    void unlock() {
+    void unlock()
+    {
         _lock.store(false);
     }
+
 private:
     std::atomic_bool _lock{false};
 };

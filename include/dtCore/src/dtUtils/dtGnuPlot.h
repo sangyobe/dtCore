@@ -11,22 +11,22 @@
 #ifndef __DT_UTILS_GNUPLOT_H__
 #define __DT_UTILS_GNUPLOT_H__
 
-#include <stdio.h>
-#include <stdint.h>
-#include <string.h>
 #include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 #if defined(_WIN32)
-//#include <windows.h>
+// #include <windows.h>
 #define GNUPLOT_PCLOSE _pclose
-#define GNUPLOT_POPEN  _popen
+#define GNUPLOT_POPEN _popen
 #define GNUPLOT_FILENO _fileno
 #define GNUPLOT_VSPRINTF vsprintf_s
 #else
 #define GNUPLOT_PCLOSE pclose
-#define GNUPLOT_POPEN  popen
+#define GNUPLOT_POPEN popen
 #define GNUPLOT_FILENO fileno
-#define GNUPLOT_VSPRINTF vsnprintf 
+#define GNUPLOT_VSPRINTF vsnprintf
 #endif
 
 namespace dt
@@ -72,10 +72,10 @@ public:
 
     // plot properties
     void SetGrid(bool on = true);
-    void SetTitle(const char *name, const int size = 0, const char * font = nullptr);
-    void SetXlabel(const char *name, const int size = 0, const char * font = nullptr);
-    void SetYlabel(const char *name, const int size = 0, const char * font = nullptr);
-    void SetZlabel(const char *name, const int size = 0, const char * font = nullptr);
+    void SetTitle(const char *name, const int size = 0, const char *font = nullptr);
+    void SetXlabel(const char *name, const int size = 0, const char *font = nullptr);
+    void SetYlabel(const char *name, const int size = 0, const char *font = nullptr);
+    void SetZlabel(const char *name, const int size = 0, const char *font = nullptr);
     void SetXtics(const int majorTic = 0, const int minorTic = -1);
     void SetYtics(const int majorTic = 0, const int minorTic = -1);
     void SetZtics(const int majorTic = 0, const int minorTic = -1);
@@ -86,85 +86,85 @@ public:
 
     // generate the plot scripts to send to gnuplot
     void Point(const char *filePath, const int idxX, const int idxY,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const char pointType = PT_PLUS, const int pointSz = -1);
+               const char *title = nullptr, const char *colorName = nullptr,
+               const char pointType = PT_PLUS, const int pointSz = -1);
     int8_t Point(const m_type *x, const m_type *y, const int dataLen,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const char pointType = PT_PLUS, const int pointSz = -1);
+                 const char *title = nullptr, const char *colorName = nullptr,
+                 const char pointType = PT_PLUS, const int pointSz = -1);
     int8_t Point(const int idxX, const int idxY,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const char pointType = PT_PLUS, const int pointSz = -1);
+                 const char *title = nullptr, const char *colorName = nullptr,
+                 const char pointType = PT_PLUS, const int pointSz = -1);
 
     void Line(const char *filePath, const int idxX, const int idxY,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1);
+              const char *title = nullptr, const char *colorName = nullptr,
+              const int lineWidth = -1);
     int8_t Line(const m_type *x, const m_type *y, const int dataLen,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1);
+                const char *title = nullptr, const char *colorName = nullptr,
+                const int lineWidth = -1);
     int8_t Line(const int idxX, const int idxY,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1);
+                const char *title = nullptr, const char *colorName = nullptr,
+                const int lineWidth = -1);
 
     void LinePoint(const char *filePath, const int idxX, const int idxY,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
+                   const char *title = nullptr, const char *colorName = nullptr,
+                   const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
     int8_t LinePoint(const m_type *x, const m_type *y, const int dataLen,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
+                     const char *title = nullptr, const char *colorName = nullptr,
+                     const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
     int8_t LinePoint(const int idxX, const int idxY,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
+                     const char *title = nullptr, const char *colorName = nullptr,
+                     const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
 
     void Dash(const char *filePath, const int idxX, const int idxY,
-        const char *title = nullptr, const char *pattern = "-",
-        const char *colorName = nullptr, const int lineWidth = -1);
+              const char *title = nullptr, const char *pattern = "-",
+              const char *colorName = nullptr, const int lineWidth = -1);
     int8_t Dash(const m_type *x, const m_type *y, const int dataLen,
-        const char *title = nullptr, const char *pattern = "-",
-        const char *colorName = nullptr, const int lineWidth = -1);
+                const char *title = nullptr, const char *pattern = "-",
+                const char *colorName = nullptr, const int lineWidth = -1);
     int8_t Dash(const int idxX, const int idxY,
-        const char *title = nullptr, const char *pattern = "-",
-        const char *colorName = nullptr, const int lineWidth = -1);
+                const char *title = nullptr, const char *pattern = "-",
+                const char *colorName = nullptr, const int lineWidth = -1);
 
     // generate the splot(3D) scripts to send to gnuplot
     void Point(const char *filePath, const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const char pointType = -1, const int pointSz = -1);
+               const char *title = nullptr, const char *colorName = nullptr,
+               const char pointType = -1, const int pointSz = -1);
     int8_t Point(const m_type *x, const m_type *y, const m_type *z, const int dataLen,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const char pointType = -1, const int pointSz = -1);
+                 const char *title = nullptr, const char *colorName = nullptr,
+                 const char pointType = -1, const int pointSz = -1);
     int8_t Point(const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const char pointType = -1, const int pointSz = -1);
+                 const char *title = nullptr, const char *colorName = nullptr,
+                 const char pointType = -1, const int pointSz = -1);
 
     void Line(const char *filePath, const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1);
+              const char *title = nullptr, const char *colorName = nullptr,
+              const int lineWidth = -1);
     int8_t Line(const m_type *x, const m_type *y, const m_type *z, const int dataLen,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1);
+                const char *title = nullptr, const char *colorName = nullptr,
+                const int lineWidth = -1);
     int8_t Line(const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1);
+                const char *title = nullptr, const char *colorName = nullptr,
+                const int lineWidth = -1);
 
     void LinePoint(const char *filePath, const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
+                   const char *title = nullptr, const char *colorName = nullptr,
+                   const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
     int8_t LinePoint(const m_type *x, const m_type *y, const m_type *z, const int dataLen,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
+                     const char *title = nullptr, const char *colorName = nullptr,
+                     const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
     int8_t LinePoint(const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
+                     const char *title = nullptr, const char *colorName = nullptr,
+                     const int lineWidth = -1, const char pointType = -1, const int pointSz = -1, const int pointInterval = 0);
 
     void Dash(const char *filePath, const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char *pattern = nullptr);   
+              const char *title = nullptr, const char *colorName = nullptr,
+              const int lineWidth = -1, const char *pattern = nullptr);
     int8_t Dash(const m_type *x, const m_type *y, const m_type *z, const int dataLen,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char *pattern = nullptr);
+                const char *title = nullptr, const char *colorName = nullptr,
+                const int lineWidth = -1, const char *pattern = nullptr);
     int8_t Dash(const int idxX, const int idxY, const int idxZ,
-        const char *title = nullptr, const char *colorName = nullptr,
-        const int lineWidth = -1, const char *pattern = nullptr);
+                const char *title = nullptr, const char *colorName = nullptr,
+                const int lineWidth = -1, const char *pattern = nullptr);
 
     // send the plot(or splot) script
     void Draw();

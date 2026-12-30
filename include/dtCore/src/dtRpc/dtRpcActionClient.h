@@ -11,8 +11,8 @@
  *
  */
 
-#include <dtCore/dtLog>
 #include "dtRpcClientSession.h"
+#include <dtCore/dtLog>
 
 namespace dt
 {
@@ -24,7 +24,7 @@ class ActionClient : public ClientSession
 {
 public:
     ActionClient(
-        void *stub, 
+        void *stub,
         grpc::CompletionQueue *cq)
         : ClientSession(stub, cq)
     {
@@ -51,7 +51,6 @@ public:
                 _session_state = SessionState::WAIT_READ_DONE;
                 _response_reader->Read(&_response, &_call_context);
                 return true;
-            
             }
             else if (_session_state == SessionState::WAIT_FINISH)
             {
@@ -62,7 +61,7 @@ public:
                 }
                 else
                 {
-                    LOG(err) << "ActionClient Session ends with error code(" << _call_status.error_code() << "): " 
+                    LOG(err) << "ActionClient Session ends with error code(" << _call_status.error_code() << "): "
                              << _call_status.error_message();
                 }
                 _session_state = SessionState::FINISHED;

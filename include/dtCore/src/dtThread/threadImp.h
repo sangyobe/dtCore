@@ -16,18 +16,18 @@ extern "C"
 {
 #if defined(_WIN32) || defined(__CYGWIN__)
 #include <windows.h>
-//#include <thread>
-//#include <mutex>
-// #include <semaphore>
+// #include <thread>
+// #include <mutex>
+//  #include <semaphore>
 #else
 #include <pthread.h>
 #include <unistd.h>
 #if defined(__APPLE__)
-#include <sys/types.h>
-#include <sys/sysctl.h>
-#include <mach/thread_act.h>
 #include <dispatch/dispatch.h> // semaphore
+#include <mach/thread_act.h>
 #include <pthread.h>
+#include <sys/sysctl.h>
+#include <sys/types.h>
 #else
 #include <pthread.h>
 #include <semaphore.h>
@@ -46,30 +46,30 @@ namespace Thread
 //* Public(Exported) Macro ---------------------------------------------------*/
 //* Public(Exported) Types ---------------------------------------------------*/
 #if defined(_WIN32) || defined(__CYGWIN__)
-    using dt_thread_t = HANDLE; //std::thread;
-    using dt_mutex_t = HANDLE; //std::mutex;
-    using dt_sem_t = HANDLE; //counting_semaphore;
+using dt_thread_t = HANDLE; // std::thread;
+using dt_mutex_t = HANDLE;  // std::mutex;
+using dt_sem_t = HANDLE;    // counting_semaphore;
 #elif defined(__APPLE__)
-    using dt_thread_t = pthread_t; // std::thread;
-    using dt_mutex_t = pthread_mutex_t;
-    using dt_sem_t = dispatch_semaphore_t;
+using dt_thread_t = pthread_t; // std::thread;
+using dt_mutex_t = pthread_mutex_t;
+using dt_sem_t = dispatch_semaphore_t;
 #else
-    using dt_thread_t = pthread_t;
-    using dt_mutex_t = pthread_mutex_t;
-    using dt_sem_t = sem_t;
+using dt_thread_t = pthread_t;
+using dt_mutex_t = pthread_mutex_t;
+using dt_sem_t = sem_t;
 #endif
 
 /**
  * Data structure to hold runtime statistics of a thread such as period and etc.
  */
 typedef struct _threadTimeInfo
-    {
-        double targetPeriod_ms = 0;
-        double period_ms = 0;
-        double algo_ms = 0;
-        double algoAvg_ms = 0;
-        double algoMax_ms = 0;
-        int overrun = 0;
+{
+    double targetPeriod_ms = 0;
+    double period_ms = 0;
+    double algo_ms = 0;
+    double algoAvg_ms = 0;
+    double algoMax_ms = 0;
+    int overrun = 0;
 } ThreadTimeInfo;
 
 /**
@@ -258,7 +258,7 @@ inline int MutexUnlock(MtxInfo &mtxInfo)
 }
 
 /**
- * Delete specified mutex. 
+ * Delete specified mutex.
  * @param[in] mtxInfo Mutex to delete.
  * @return It returns 0 if successful. Otherwise it returns non-zero error code.
  */
